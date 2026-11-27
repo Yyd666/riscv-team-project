@@ -1,5 +1,9 @@
 # 模块架构
 
+## 离线结果展示层
+
+2026-11-27新增UI-01：`optipilot view`调用`backend/app/reporting/viewer.py`，读取已有实验目录、复用reporting校验结果和attribution校验原始证据，再生成单文件HTML。原生浏览器脚本仅切换展示数据，不运行工具、不发起HTTP请求；不增加公开JSON字段，不依赖可选API层。交互范围、快照语义及错误出口见[本地实验结果界面](RESULTS_UI.md)。
+
 ## 数据流
 
 CLI / 可选 FastAPI → 语料注册表 → 编译器适配器 → QEMU 运行器 → 用例校验 → ELF/编码分析 → 整体体积推荐与独立归因 → JSON/Markdown 报告。
