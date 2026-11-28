@@ -2,6 +2,17 @@ name: EVAL-02 external evaluation
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/external-evaluation.yml'
+      - 'evaluation/external/**'
+      - 'scripts/external_registry.py'
+      - 'scripts/seal_external_corpus.py'
+      - 'scripts/build_external_cases.py'
+      - 'scripts/run_evaluation_corpus.py'
+      - 'scripts/evaluate_attribution.py'
+      - 'scripts/verify_external_evaluation.py'
+      - 'backend/tests/test_external_registry.py'
   pull_request:
     paths:
       - '.github/workflows/external-evaluation.yml'
