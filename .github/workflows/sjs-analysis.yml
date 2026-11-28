@@ -27,6 +27,23 @@ jobs:
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update -qq
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu qemu-user
       - run: python -m unittest backend/tests/test_analysis.py -v
+      - name: Results UI regression tests
+        run: python -m unittest backend.tests.test_viewer -v
+      - name: UI JavaScript syntax
+        run: node --check backend/app/reporting/viewer_assets/viewer.js
+      - name: Real success and refusal results UI
+        id: real_ui_check
+        run: python -B scripts/check_viewer_real.py --output artifacts/ui-real-check
+      - name: Upload real UI evidence
+        if: >-
+          !cancelled() &&
+          (steps.real_ui_check.outcome == 'success' ||
+           steps.real_ui_check.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-real-evidence-${{ github.sha }}
+          path: artifacts/ui-real-check/
+          if-no-files-found: error
       - name: Analyze a real RV64GC ELF
         run: |
           python - <<'PY'

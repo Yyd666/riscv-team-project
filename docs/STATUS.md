@@ -6,6 +6,16 @@
 
 ## 当前定位
 
+RISC-V OptiPilot的范围保持不变，最新可选UI迭代记录如下。
+
+## 2026-11-27 UI迭代
+
+UI-01新增`python -m optipilot view`只读结果界面，生成可离线打开的HTML，展示三档状态与体积、配置和比较切换、R001/R002图表、原始工具输出、证据绑定及拒判原因。真实sidecar调用现有load_attribution重新核对ELF/执行/分析证据；缺sidecar、合成数据、partial及unavailable分别标示。没有新增编译参数、HTTP服务或浏览器执行，实验JSON契约和指标定义不变。
+
+Windows本地已用原正式点积ELF/sidecar生成界面并核对−60/+2/−62字节分解；这属于已有证据重验，没有新执行GCC或QEMU。11项UI回归通过，完整后端131项中71项通过、60项因Windows环境跳过。浏览器检查覆盖桌面、390px窄屏、配置/比较切换与无外部请求。新增Linux真实UI检查和CI归档，远程结果以PR实际CI为准，yyd审阅仍待完成。机器身份核对与`acceptance_ready=false`等限制不因增加UI改变。
+
+## 定位与历史模块记录
+
 RISC-V OptiPilot 面向 RV64GC，基础能力为程序校验、静态分析与三档配置推荐；自研模块开发目标为函数级代码体积变化归因。阶段定义以 PROJECT_SCOPE、ATTRIBUTION_DESIGN 和 EVALUATION 为准。
 
 ## 已完成内容
@@ -28,7 +38,7 @@ RISC-V OptiPilot 面向 RV64GC，基础能力为程序校验、静态分析与�
 | M0 | PR #17/18 已合并且 main CI 通过；3 个登记程序的 CLI、报告、原始执行记录、独立 GNU 与跨环境 ELF 核对通过 |
 | M1 | PR #17/18 已合并；直接 ELF 校验、执行/分析时哈希绑定、6 个正例比较及 6 类真实负例逐类状态通过 |
 | M2 | 语料冻结、MIT 登记、12 程序/36 配置/108 用例正式批次、双人标注与裁决已完成；登记用例数值/oracle 复核见 CORPUS_AUDIT，技术最终报告见 REPORT-02；来源独立性证据、录屏和官方材料仍待完成 |
-| 可选 | FastAPI、前端及联调 |
+| 可选 | UI-01只读结果界面已实现、待审阅；FastAPI及在线API联调仍未实现，不阻塞离线查看 |
 
 2026-10-26 证据审计修正：此前记录的“12 程序独立评估完成”和 1.0 指标只来自生产者输出及内部恒等式，未独立核验 ELF，不能证明 M2 已完成。原始运行文件保留作诊断数据；原评估报告实际路径为 WSL2 `/home/yyd/work/optipilot-gold/artifacts/evaluation-report.md`，不作为最终验收报告。旧运行器缺失的版本、输入快照及执行时 ELF 绑定已通过复用正式执行模块补齐；合格语料冻结后的正式运行仍待完成。
 

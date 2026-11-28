@@ -28,6 +28,10 @@ def _parser() -> argparse.ArgumentParser:
     report.add_argument("--experiment", required=True)
     report.add_argument("--output", required=True)
     report.add_argument("--attribution", action="append", default=[])
+    view = commands.add_parser("view", help="build an offline, evidence-checked HTML results UI")
+    view.add_argument("--experiment", type=Path, required=True)
+    view.add_argument("--output", type=Path, required=True)
+    view.add_argument("--attribution", type=Path, action="append", default=None)
     return parser
 
 
@@ -42,6 +46,18 @@ def _error_code(code: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command == "view":
+        from backend.app.reporting.viewer import write_view
+        try:
+            output = write_view(args.experiment, args.output, attribution_paths=args.attribution)
+            print(f"view_path={output}", file=sys.stderr)
+            return 0
+        except (ReportInputError, ValueError) as error:
+            print(json.dumps({"error": {"code": "INVALID_REQUEST", "message": str(error), "details": {}}}, ensure_ascii=False), file=sys.stderr)
+            return 2
+        except OSError as error:
+            print(json.dumps({"error": {"code": "INTERNAL_ERROR", "message": str(error), "details": {}}}, ensure_ascii=False), file=sys.stderr)
+            return 5
     if args.command == "report":
         try:
             source = Path(args.experiment).resolve()

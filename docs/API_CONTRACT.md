@@ -30,9 +30,17 @@ python -m optipilot report --experiment artifacts/EXPERIMENT_ID/result.json --ou
 
 ## 归因文件
 
+`contracts/attribution.schema.json`定义归因结果；只读HTML展示不改变本节格式，以下约定继续适用。
+
 `contracts/attribution.schema.json` 定义独立归因文件 0.1.0。当前实验请求/结果 Schema 及 `/api/v1` 响应不增加字段；原 `urn:riscv-optilab:*` 标识作为稳定契约 ID 保留。未来 HTTP 扩展需独立版本评审。
 
 归因文件关联参考/候选配置、实验 JSON 和 ELF 哈希、编码快照、变化分量、规则及证据引用；完整性还须通过语义校验。合成示例文件以 `is_mock: true` 标识，不能替代 ELF 解析或实测评价。
+
+## 只读HTML结果界面
+
+`python -m optipilot view --experiment PATH --output PATH.html`在Python端复用结果Schema、登记stdout哈希和推荐重算；默认发现实验目录中的归因sidecar，真实sidecar复用现有ELF/证据重验。可重复指定`--attribution PATH`限制比较。只读界面没有新增HTTP API，不改变现有实验与归因JSON版本。
+
+输出须位于该实验目录之外且尚不存在。生成成功返回0；非法记录、证据绑定失败、重复比较、输入输出冲突或已有输出返回2；I/O基础设施异常返回5。`partial`、`unavailable`不是页面生成失败，应在生成成功的页面中保留；不能视作完整解释。完整说明见[本地实验结果界面](RESULTS_UI.md)。
 
 ## 可选 HTTP 接口
 
