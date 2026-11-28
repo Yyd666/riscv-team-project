@@ -49,13 +49,15 @@ class DesktopTests(unittest.TestCase):
         return answer['item']['id']
 
     def test_direct_and_module_entry_generate_without_repo_pythonpath(self):
+        named_input = self.source.with_name('experiment.mock.json')
+        named_input.write_bytes(self.source.read_bytes())
         env = dict(os.environ)
         env['PYTHONPATH'] = os.pathsep.join(p for p in env.get('PYTHONPATH', '').split(os.pathsep)
                                            if p and Path(p).resolve() != ROOT)
         for entry in ([str(ROOT / 'desktop/app.py')], ['-m', 'desktop.app']):
             with self.subTest(entry=entry):
                 result = subprocess.run([sys.executable, '-B', *entry, '--smoke',
-                    '--experiment', str(self.source)], cwd=ROOT, env=env,
+                    '--experiment', str(named_input)], cwd=ROOT, env=env,
                     capture_output=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
 

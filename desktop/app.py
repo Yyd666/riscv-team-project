@@ -142,19 +142,23 @@ class Api:
         if not valid:
             return {"ok": False, "error": "该文件夹没有可分析的 result.json 实验记录。请选择实验目录，或先用“运行”生成实验。"}
         result_path = max(valid, key=lambda item: item.stat().st_mtime)
-        local_group = {"key": "local", "label": "本地文件夹", "ui": None}
-        result_data = _read_result(result_path)
-        item = _experiment(
-            result_path, local_group,
-            display=f"{path.name} · {result_data.get('benchmark_id', result_path.parent.name)}",
-            item_id="local:" + hashlib.sha256(str(result_path).encode("utf-8")).hexdigest()[:16],
-        )
-        if item is None:
-            return {"ok": False, "error": "result.json 读取失败"}
-        self._local_items = [entry for entry in self._local_items if entry["id"] != item["id"]]
+        result = self._add_experiment(result_path, display_folder=path.name)
+        result['found'] = len(valid)
+        return result
+
+    def _add_experiment(self, result_path: Path, display_folder=None) -> dict:
+        try:
+            result_path = result_path.expanduser().resolve(strict=True)
+            data = _read_result(result_path)
+            item = metadata(data, result_path, {'key': 'local', 'label': '本地文件夹'},
+                display=f"{display_folder or result_path.parent.name} · {data['benchmark_id']}",
+                item_id='local:' + hashlib.sha256(str(result_path).encode('utf-8')).hexdigest()[:16])
+        except (OSError, ValueError) as error:
+            return {'ok': False, 'error': f'实验记录读取失败：{error}'}
+        self._local_items = [entry for entry in self._local_items if entry['id'] != item['id']]
         self._local_items.append(item)
         self.refresh()
-        return {"ok": True, "item": item, "found": len(valid)}
+        return {'ok': True, 'item': item}
 
     def environment(self) -> dict:
         return {k: v for k, v in check_environment(ROOT).items() if not k.startswith('_')}
@@ -374,7 +378,7 @@ class Api:
 def smoke(experiment: Path | None = None) -> int:
     api = Api()
     if experiment is not None:
-        added = api.analyze_folder(str(experiment.resolve().parent))
+        added = api._add_experiment(experiment)
         if not added.get("ok"):
             print(added["error"], file=sys.stderr)
             return 2
@@ -438,7 +442,7 @@ def main() -> int:
     y = max(20, (screen_h - height) // 2)
     api = Api()
     if args.experiment is not None:
-        added = api.analyze_folder(str(args.experiment.resolve().parent))
+        added = api._add_experiment(args.experiment)
         if not added.get('ok'):
             print(added['error'], file=sys.stderr)
             return 2
