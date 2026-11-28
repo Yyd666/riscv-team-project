@@ -123,3 +123,19 @@ UI 资源递归纳入快照，嵌套资源同样检查实现绑定。
 归档缺原批次/绑定错误，以及某个程序增加用例后的计数推导。
 修订提交的实际双版本运行记录以 [PR #41 检查](https://github.com/Yyd666/riscv-team-project/pull/41/checks)
 和对应 CI 归档为准；上述首轮 144 项记录不作为 Python 3.10 兼容证据。
+
+修订实现 `9778a950967159adaaa81cc68ac34060d7bb0dde` 已通过
+[双版本及 Windows CI](https://github.com/Yyd666/riscv-team-project/actions/runs/46124815198)：
+Ubuntu Python 3.10、3.12 各有 151 项测试通过、无跳过；Windows Python 3.10 为
+91 项通过、60 项环境跳过。两个 Ubuntu 批次分别完成 12 程序、36 配置、108 次用例、24 个比较及
+48 项规则核对，历史 36 份 ELF/标注/裁决的 GNU 复核和真实 UI 集成均通过。
+这两次执行复用同一登记语料，不计为新增程序或新增独立来源样本。
+
+| Python | 固定实现的批次 ID | 归档大小（字节） | 外层 ZIP SHA-256 |
+| --- | --- | --- | --- |
+| 3.10 | `evaluation-b9eecbfd48ba4a1586a20e1e3f6dfb7c` | 47,149,342 | `31825bde8e3804935e23bd828ef035d0bd317806cd169c64e76ad0cc1066b4eb` |
+| 3.12 | `evaluation-ecf6e71a83b9456f851c9bd2b02a26d0` | 47,149,036 | `7b2a7a7155854e4d6efd7a3ed7751e84c6750ba17e86b29d130806dc6e433c38` |
+
+两份归档已分别下载，每份清单的 2,859 个文件均逐项校验通过。两个批次各有 36/36 份 ELF 与历史原件哈希一致，
+静态指标也一致；源码与登记输入绑定不变。新批次仍为 `new_batch_human_review=not_assessed`，
+人员身份及官方验收字段保持 false。后续文档提交不改写这些固定实现的归档。

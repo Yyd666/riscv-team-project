@@ -20,8 +20,9 @@ PR #40 已合并至 main `4694dd26a24c59a177b46eeebcc3c02143cc9aa8`。
 PR #41 首次审阅发现 Python 3.10 兼容问题；修订用分块 SHA-256 保留 3.10 支持，补齐依赖路径触发、
 协议计数来源、证据越界/哈希不符检查及失败前置检查。新增 Windows 检查发现诊断用例发现时的短路径问题，
 已统一规范化仓库根目录并加入回归；修订本地后端 151 项中 91 项通过、60 项因 Windows 环境跳过。
-CI 增加 Ubuntu Python 3.10/3.12 完整复现与 Windows Python 3.10 检查；
-远程结果以 PR #41 对应修订提交的检查和归档为准，yyd 再审待完成。
+修订实现 `9778a95` 的 [CI](https://github.com/Yyd666/riscv-team-project/actions/runs/46124815198) 已通过：
+Ubuntu Python 3.10/3.12 各 151 项无跳过，Windows Python 3.10 为 91 项通过、60 项环境跳过；
+两份完整复现/历史 GNU 复核归档均已下载，每份 2,859 个文件逐项校验通过。归档绑定见 LINUX_REPRODUCTION，yyd 再审待完成。
 历史原件保持原哈希，新批次不沿用旧标注。
 人员身份、来源独立性和官方验收限制不变，`acceptance_ready=false`。
 

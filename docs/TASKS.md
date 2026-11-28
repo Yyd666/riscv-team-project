@@ -34,7 +34,7 @@ yyd 负责工具链、编译执行与正确性校验；sjs 负责静态分析、
 | API-01 | sjs | 同一领域引擎的 FastAPI 适配器 | CLI-01 | 可选 |
 | UI-01 | sjs | 离线HTML结果界面、整体/函数视图、证据及拒判展示 | CLI真实产物、REPORT-01与ATTR-01校验；无API依赖 | PR #40 已合并 main（4694dd2）；完整登记语料 Linux 复现另列 REPRO-01；不替代M2或官方验收 |
 | UI-02 | sjs | API 联调与界面验收；yyd 按需复核 | API-01、UI-01 | 可选 |
-| REPRO-01 | sjs | 最新提交的完整 Linux 复现、12 份 UI、历史原件的 GNU 标注复核与差异归档 | ENV-01、UI-01、EVAL-01；yyd 审阅 | 首轮60f2c3e/59b3804的Ubuntu复现通过；PR #41按审阅修复Python3.10兼容性、依赖触发和计数来源，增加边界检查及3.10/3.12 CI，并修复Windows诊断发现的根目录短路径问题；本地151项中91通过、60环境跳过；修订远程结果见PR检查及LINUX_REPRODUCTION，待yyd再审；新批次不沿用历史标注，人员身份及官方验收仍未确认 |
+| REPRO-01 | sjs | 最新提交的完整 Linux 复现、12 份 UI、历史原件的 GNU 标注复核与差异归档 | ENV-01、UI-01、EVAL-01；yyd 审阅 | PR #41修订实现9778a95通过：Ubuntu Python3.10/3.12各151项无跳过，Windows Python3.10为91通过、60环境跳过；两份12程序/36配置/108用例复现及历史GNU复核归档已下载并逐项校验，见LINUX_REPRODUCTION；待yyd再审；新批次不沿用历史标注，人员身份及官方验收仍未确认 |
 | RESEARCH-01 | 待登记 | 编译诊断关联、候选搜索或动态/硬件指标的独立协议 | EVAL-01 | 后续 |
 
 ## 并行开发顺序
