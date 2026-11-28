@@ -37,8 +37,9 @@ def _file(relative: str, prefix: str) -> Path:
     posix = PurePosixPath(relative)
     if posix.is_absolute() or ".." in posix.parts or not relative.startswith(prefix):
         raise ValueError("External asset is outside its fixed directory: " + relative)
-    path = (ROOT / relative).resolve(strict=True)
-    if not path.is_relative_to(ROOT) or not path.is_file():
+    base = ROOT.resolve(strict=True)
+    path = (base / relative).resolve(strict=True)
+    if not path.is_relative_to(base) or not path.is_file():
         raise ValueError("External asset escapes the repository or is not a file: " + relative)
     if path.stat().st_size > MAX_BYTES:
         raise ValueError("External asset exceeds the 1 MiB limit: " + relative)
