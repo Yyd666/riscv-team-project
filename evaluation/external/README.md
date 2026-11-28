@@ -57,4 +57,9 @@ python -B scripts/verify_external_evaluation.py --output artifacts/external-eval
 
 ## 人工复核边界
 
+PR #42 修订将语料升为 `external-0.1.1`：SipHash 保留上游完整函数体、8/16 字节输出分支和 `int` 返回类型，
+仅将 TRACE 按既有非 DEBUG 基线禁用，注册 main 仍使用 8 字节摘要。新增 18 组真实 RV64GC API 对照属于回归测试，
+不计入 3 程序/9 组登记输入。旧 `external-0.1.0` ELF、体积和归档不改写，新实验使用新批次 ID。
+GitHub CI 归档包含清单中的隐藏运行标记，并在上传后下载到新目录重新校验。
+
 `human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保留。机器核对和独立 GNU 字节读取不能替代 yyd 的原始 ELF 复核记录，也不能替代 sjs 在不读取 yyd 标注内容前提下的独立复核。双人复核完成前，只能标记“外部来源机器补充验证通过”。

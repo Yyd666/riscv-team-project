@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1.0",
-  "corpus_version": "external-0.1.0",
+  "corpus_version": "external-0.1.1",
   "status": "frozen",
   "description": "EVAL-02 supplementary external-source corpus. Three upstream C computational functions adapted only for the registered stdin/stdout harness; not a replacement for the frozen 12-program corpus and not an acceptance claim.",
   "entries": [

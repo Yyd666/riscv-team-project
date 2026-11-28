@@ -16,6 +16,7 @@ on:
       - 'scripts/evidence_hashes.py'
       - 'backend/app/**'
       - 'backend/tests/test_external_registry.py'
+      - 'backend/tests/test_external_siphash.py'
       - 'contracts/**'
       - 'config/**'
       - 'requirements-foundation.txt'
@@ -33,6 +34,7 @@ on:
       - 'scripts/evidence_hashes.py'
       - 'backend/app/**'
       - 'backend/tests/test_external_registry.py'
+      - 'backend/tests/test_external_siphash.py'
       - 'contracts/**'
       - 'config/**'
       - 'requirements-foundation.txt'
@@ -67,7 +69,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update -qq
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu qemu-user
       - name: External registry boundary tests
-        run: python -B -m unittest backend.tests.test_external_registry -v
+        run: python -B -m unittest backend.tests.test_external_registry backend.tests.test_external_siphash -v
       - name: Freeze and oracle checks
         run: |
           python -B scripts/seal_external_corpus.py --check
@@ -77,15 +79,27 @@ jobs:
           python -B scripts/run_evaluation_corpus.py --mode external \
             --corpus evaluation/external/corpus.json --output artifacts/external-evaluation
       - name: Verify external evidence and UI
+        id: verify
         run: python -B scripts/verify_external_evaluation.py --output artifacts/external-evaluation
       - name: Verify evidence bundle hashes
         run: python -B scripts/check_external_bundle.py --root artifacts/external-evaluation
       - name: Publish external summary
         run: cat artifacts/external-evaluation/external-report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        id: upload
         if: ${{ !cancelled() }}
         with:
           name: eval-02-external-py${{ matrix.python }}-${{ github.event.pull_request.head.sha || github.sha }}
           path: artifacts/external-evaluation/
           retention-days: 30
           if-no-files-found: error
+          include-hidden-files: true
+      - name: Download the uploaded evidence for independent file verification
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.upload.outcome == 'success' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: eval-02-external-py${{ matrix.python }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: artifacts/downloaded-external
+      - name: Verify the downloaded evidence, including hidden execution markers
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.upload.outcome == 'success' }}
+        run: python -B scripts/check_external_bundle.py --root artifacts/downloaded-external

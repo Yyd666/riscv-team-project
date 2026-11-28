@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1.0",
-  "corpus_version": "external-0.1.0",
+  "corpus_version": "external-0.1.1",
   "status": "frozen",
   "description": "EVAL-02 supplementary external-source corpus. Three upstream C computational functions adapted only for the registered stdin/stdout harness; not a replacement for the frozen 12-program corpus and not an acceptance claim.",
   "entries": [
@@ -122,7 +122,7 @@
         "adaptation_file": "evaluation/external/adaptation/siphash.diff",
         "file_sha256": "94b6c1f3a24072a8a5afc4fea7fb9e95c5fc2e99657b6b712d991029ffdaa88c",
         "license_sha256": "5537d4d10b76b81b6e8dfd8b644480a4b1efa332fbb0cdb61126c5be781ef7b4",
-        "adaptation_sha256": "f3ecbd1eff9f44b9c560e2460dceead29de97ef52d4b5f27fda82e135ff9d45b"
+        "adaptation_sha256": "4aa01e8b9018b392e271ebe5346563e517d83ad7a401390e171d7ae67f428ba4"
       },
       "oracle": {
         "file": "evaluation/external/oracles/siphash_ref.py",
@@ -152,7 +152,7 @@
           "expected_stdout_sha256": "149f060018b92a1e09961682f3fb32b77da291024791f519e900c905d10ee60f"
         }
       ],
-      "source_sha256": "837bb6e9d298e815aaaa66a6bc4908f6126523fec795f912ca1da28185ab34ed"
+      "source_sha256": "b57549d9000be232432008a89f8f7647866dd0d94dc4b15995dec94fcf831dd7"
     }
   ]
 }

@@ -28,6 +28,10 @@ Ubuntu Python 3.10/3.12 各 151 项无跳过，Windows Python 3.10 为 91 项通
 
 ## 2026-11-28 EVAL-02 外部来源补充验证
 
+PR #42 审阅修订：首轮 GitHub 下载包缺 5 个隐藏文件，已修复上传范围并增加实际上传后下载校验。
+SipHash 恢复上游完整函数，语料升为 `external-0.1.1`；新增函数体和真实 RV64GC 8/16 字节输出回归。
+下方首轮 `d60f732` 及旧体积数字作为历史记录；修订新批次与归档待 CI 实测更新，yyd 再审待完成。
+
 新增独立外部登记入口 `evaluation/external/corpus.json`（`external-0.1.0`），登记 3 个真实上游程序：`base58`（bitcoin/libbase58，MIT）、`crc32`（lammertb/libcrc，MIT）、`siphash`（veorq/SipHash，CC0-1.0）。三者分别覆盖 encoding/checksum/keyed_hash；上游原件、许可证、unified diff、独立 Python oracle 和 9 组输入均在编译前冻结，`seal_external_corpus.py --check` 重新计算 oracle，`--mode external` 只接受固定路径，拒绝任意源码、诊断子集和原 12 程序清单替换。
 
 机器结果：批次 `evaluation-f35c7712bfcc4dd7b3d6c867b18516d2`（实现 `d60f732`）包含 3 程序、9 配置、27 次用例、6 个比较，全部配置通过、比较 complete，byte error 6/6 为零，R001/R002 12/12 独立正确，3 份离线 UI 生成，证据包含上游原件/适配 diff/oracle/许可证，`bundle-sha256.json` 417 个文件并通过自校验；新增外部登记/哈希篡改/路径越界/失败模式/bundle 自校验测试后，Linux Python 3.12 全量 159 项通过、无跳过；Windows Python 3.10 为 99 项通过、60 项环境跳过（两者合计 159）。外部结果单独报告，不进入原 12 程序分母；`crc32`/`siphash` 与原集 `xor_checksum`/`rolling_hash` 的家族重叠已在报告中注明。
@@ -64,7 +68,7 @@ RISC-V OptiPilot 面向 RV64GC，基础能力为程序校验、静态分析与�
 | M0 | PR #17/18 已合并且 main CI 通过；3 个登记程序的 CLI、报告、原始执行记录、独立 GNU 与跨环境 ELF 核对通过 |
 | M1 | PR #17/18 已合并；直接 ELF 校验、执行/分析时哈希绑定、6 个正例比较及 6 类真实负例逐类状态通过 |
 | M2 | 语料冻结、MIT 登记、12 程序/36 配置/108 用例正式批次、双人标注与裁决已完成；登记用例数值/oracle 复核见 CORPUS_AUDIT，技术最终报告见 REPORT-02；来源独立性证据、录屏和官方材料仍待完成 |
-| 可选 | UI-01只读结果界面已随 PR #40 合并 main；PR #41 已合并 main（3d63c07）；EVAL-02 外部来源机器补充验证已完成，待 sjs 人工复核；FastAPI及在线API联调仍未实现，不阻塞离线查看 |
+| 可选 | UI-01只读结果界面已随 PR #40 合并 main；PR #41 已合并 main（3d63c07）；EVAL-02 正在修复 PR #42 审阅问题并重跑新批次，双人人工复核未完成；FastAPI及在线API联调仍未实现，不阻塞离线查看 |
 
 2026-10-26 证据审计修正：此前记录的“12 程序独立评估完成”和 1.0 指标只来自生产者输出及内部恒等式，未独立核验 ELF，不能证明 M2 已完成。原始运行文件保留作诊断数据；原评估报告实际路径为 WSL2 `/home/yyd/work/optipilot-gold/artifacts/evaluation-report.md`，不作为最终验收报告。旧运行器缺失的版本、输入快照及执行时 ELF 绑定已通过复用正式执行模块补齐；合格语料冻结后的正式运行仍待完成。
 
@@ -245,4 +249,3 @@ WSL2 定向检查 `python -B -m unittest discover -s backend/tests -p test_revie
 正式批次、独立复现、双人复核和待补材料的统一入口见 [M2 证据索引](M2_EVIDENCE_INDEX.md)。
 
 M1 对齐填充仍未完成：当前实现仅在有独立对齐证据时才可扩展该子集；无此证据时 `known_padding_bytes=0`，不把 NOP 或未知字节直接判为填充。
-

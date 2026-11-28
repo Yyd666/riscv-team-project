@@ -40,7 +40,7 @@ class ExternalRegistryTests(unittest.TestCase):
 
     def test_three_programs_three_cases_and_registered_hashes(self):
         corpus, raw, programs, licenses = load_external_registry()
-        self.assertEqual(corpus["corpus_version"], "external-0.1.0")
+        self.assertEqual(corpus["corpus_version"], "external-0.1.1")
         self.assertEqual(len(programs), 3)
         self.assertEqual(len(licenses), 3)
         self.assertEqual({program.program_id for program in programs}, {"base58", "crc32", "siphash"})

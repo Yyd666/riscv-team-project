@@ -11,7 +11,7 @@
  * Adaptation: `siphash` is renamed `kernel` with
  * __attribute__((noinline)); the key is fixed to bytes 00..0f and a
  * stdin/stdout `main` wrapper is added. The SipHash rounds and message
- * processing are unchanged.
+ * processing, including both 8-byte and 16-byte output branches, are unchanged.
  */
 #include <assert.h>
 #include <inttypes.h>
@@ -58,10 +58,13 @@
         v2 = ROTL(v2, 32);                                                     \
     } while (0)
 
+/* TRACE is disabled in the registered non-debug baseline. */
+#define TRACE
+
 __attribute__((noinline))
-uint32_t kernel(const void *in, const size_t inlen, const void *k, uint8_t *out,
-                const size_t outlen)
-{
+int kernel(const void *in, const size_t inlen, const void *k, uint8_t *out,
+            const size_t outlen) {
+
     const unsigned char *ni = (const unsigned char *)in;
     const unsigned char *kk = (const unsigned char *)k;
 
@@ -88,8 +91,11 @@ uint32_t kernel(const void *in, const size_t inlen, const void *k, uint8_t *out,
     for (; ni != end; ni += 8) {
         m = U8TO64_LE(ni);
         v3 ^= m;
+
+        TRACE;
         for (i = 0; i < cROUNDS; ++i)
             SIPROUND;
+
         v0 ^= m;
     }
 
@@ -120,8 +126,11 @@ uint32_t kernel(const void *in, const size_t inlen, const void *k, uint8_t *out,
     }
 
     v3 ^= b;
+
+    TRACE;
     for (i = 0; i < cROUNDS; ++i)
         SIPROUND;
+
     v0 ^= b;
 
     if (outlen == 16)
@@ -129,13 +138,28 @@ uint32_t kernel(const void *in, const size_t inlen, const void *k, uint8_t *out,
     else
         v2 ^= 0xff;
 
+    TRACE;
     for (i = 0; i < dROUNDS; ++i)
         SIPROUND;
 
     b = v0 ^ v1 ^ v2 ^ v3;
     U64TO8_LE(out, b);
+
+    if (outlen == 8)
+        return 0;
+
+    v1 ^= 0xdd;
+
+    TRACE;
+    for (i = 0; i < dROUNDS; ++i)
+        SIPROUND;
+
+    b = v0 ^ v1 ^ v2 ^ v3;
+    U64TO8_LE(out + 8, b);
+
     return 0;
 }
+
 
 int main(void)
 {
