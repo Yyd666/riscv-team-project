@@ -2,7 +2,6 @@
 from pathlib import Path, PurePosixPath
 import argparse
 import copy
-import hashlib
 import json
 import shutil
 import sys
@@ -10,11 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-
-
-def sha(path):
-    with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
+from scripts.evidence_hashes import sha256_file as sha
 
 
 def load(path):
@@ -57,6 +52,13 @@ def relocate(package_root, output, validate=False):
         raise ValueError('Derived output must be outside the original input directory')
     if output.exists():
         raise ValueError('Output must not exist; choose a new directory: ' + str(output))
+    if validate and sys.platform == 'linux':
+        # Check optional GNU-validator dependencies before creating a derived copy.
+        try:
+            from scripts.validate_reviews import validate_reviews, ReviewError
+        except ImportError as error:
+            print('FAIL: GNU review dependency unavailable: ' + str(error), file=sys.stderr)
+            return 5
     original_root = package_root / 'evidence/original-batch'
     batch = load(original_root / 'batch.json')
     batch_id = batch['batch_id']
@@ -130,6 +132,8 @@ def relocate(package_root, output, validate=False):
             raise ValueError('Non-path review content changed')
         reviews[filename] = review
 
+    adjudication = local_file(package_root / 'reviews', 'adjudication.json')
+    adjudication_sha = sha(adjudication)
     output.mkdir(parents=True)
     batch_dir = output / 'batch'
     batch_dir.mkdir()
@@ -144,9 +148,8 @@ def relocate(package_root, output, validate=False):
     review_dir.mkdir()
     for name, review in reviews.items():
         save(review_dir / name, review)
-    adjudication = package_root / 'reviews/adjudication.json'
     shutil.copyfile(adjudication, review_dir / 'adjudication.json')
-    if sha(review_dir / 'adjudication.json') != sha(adjudication):
+    if sha(review_dir / 'adjudication.json') != adjudication_sha:
         raise ValueError('Adjudication changed')
 
     command = [sys.executable, str(ROOT / 'scripts/validate_reviews.py'),
@@ -177,7 +180,6 @@ def relocate(package_root, output, validate=False):
             record['validation_error'] = 'Full review requires Linux/WSL2, jsonschema and preinstalled RISC-V GNU binutils; no Windows or mock substitute was used.'
             code = 5
         else:
-            from scripts.validate_reviews import validate_reviews, ReviewError
             try:
                 result_data = validate_reviews(
                     batch_dir / 'corpus.json', batch_dir / 'batch.json',

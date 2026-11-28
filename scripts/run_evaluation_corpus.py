@@ -24,7 +24,7 @@ from scripts.evaluation_registry import ProgramAssets, asset, digest, license_no
 
 IMPLEMENTATION_FILES = (
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "backend/app").rglob("*.py"))),
-    *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "backend/app/reporting/viewer_assets").glob("*"))
+    *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "backend/app/reporting/viewer_assets").rglob("*"))
       if path.is_file()),
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "optipilot").glob("*.py"))),
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "contracts").glob("*.schema.json"))),

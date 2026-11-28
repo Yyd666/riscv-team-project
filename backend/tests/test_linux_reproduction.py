@@ -1,5 +1,7 @@
 """Boundary tests; synthetic fixtures do not count as real reproduction evidence."""
 import copy
+import builtins
+from contextlib import redirect_stderr
 import hashlib
 import io
 import json
@@ -11,7 +13,7 @@ from unittest.mock import patch
 
 from scripts.prepare_review_copy import relocate
 from scripts.unpack_review_input import unpack
-from scripts.verify_linux_reproduction import check_summary
+from scripts.verify_linux_reproduction import check_summary, expected_counts, ROOT
 
 
 def save(path, document):
@@ -86,6 +88,57 @@ class ReviewRelocationTests(unittest.TestCase):
             record = json.loads((root / 'derived/relocation.json').read_bytes())
             self.assertFalse(record['full_gnu_review_validated'])
 
+    def test_annotation_elf_hash_mismatch_rejected_before_copy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.fixture(root)
+            path = source / 'reviews/reviewer-a.json'
+            review = json.loads(path.read_bytes())
+            review['programs'][0]['profiles']['O0']['elf_sha256'] = '0' * 64
+            save(path, review)
+            with self.assertRaisesRegex(ValueError, 'Annotation ELF'):
+                relocate(source, root / 'derived')
+            self.assertFalse((root / 'derived').exists())
+
+    def test_evidence_cannot_escape_profile_or_root(self):
+        for reference in ['corpus.json', 'experiments/x/Os/program.elf',
+                          '/old/evaluation-old/experiments/x/O0/../O0/program.elf',
+                          '/outside/program.elf']:
+            with self.subTest(reference=reference), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                source = self.fixture(root)
+                path = source / 'reviews/reviewer-a.json'
+                review = json.loads(path.read_bytes())
+                review['programs'][0]['profiles']['O0']['evidence'][0] = reference
+                save(path, review)
+                with self.assertRaises(ValueError):
+                    relocate(source, root / 'derived')
+                self.assertFalse((root / 'derived').exists())
+
+    def test_missing_validator_dependency_returns_5_without_creating_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.fixture(root)
+            original_import = builtins.__import__
+            def unavailable(name, *args, **kwargs):
+                if name == 'scripts.validate_reviews':
+                    raise ModuleNotFoundError('test-only missing jsonschema')
+                return original_import(name, *args, **kwargs)
+            with patch('scripts.prepare_review_copy.sys.platform', 'linux'), \
+                    patch('builtins.__import__', side_effect=unavailable), redirect_stderr(io.StringIO()) as errors:
+                self.assertEqual(relocate(source, root / 'derived', validate=True), 5)
+            self.assertIn('FAIL: GNU review dependency unavailable', errors.getvalue())
+            self.assertFalse((root / 'derived').exists())
+
+    def test_missing_adjudication_fails_before_copy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.fixture(root)
+            (source / 'reviews/adjudication.json').unlink()
+            with self.assertRaises(OSError):
+                relocate(source, root / 'derived')
+            self.assertFalse((root / 'derived').exists())
+
 
 class HistoricalArchiveTests(unittest.TestCase):
     def archive(self, root, entries):
@@ -142,9 +195,27 @@ class HistoricalArchiveTests(unittest.TestCase):
                 unpack(archive, manifest, root / 'out')
             self.assertFalse((root / 'out').exists())
 
+    def test_missing_or_wrong_batch_binding_rejected_before_writes(self):
+        for entries, expected in [([('reviews/a', b'a')], 'missing'),
+                                  ([('evidence/original-batch/batch.json', b'wrong')], 'mismatch')]:
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                archive, manifest = self.archive(root, entries)
+                with self.assertRaisesRegex(ValueError, 'Original batch binding ' + expected):
+                    unpack(archive, manifest, root / 'out')
+                self.assertFalse((root / 'out').exists())
+
 
 class ReproductionGateTests(unittest.TestCase):
+    def protocol(self):
+        corpus = {'entries': [{'program_id': f'p{i}', 'cases': [
+            {'case_id': f'c{j}'} for j in range(3)]} for i in range(12)]}
+        baseline = json.loads((ROOT / 'config/baseline.json').read_bytes())
+        policy = json.loads((ROOT / 'config/attribution-policy.json').read_bytes())
+        return corpus, baseline, policy
+
     def test_passing_flag_does_not_hide_missing_cases_or_review_claims(self):
+        corpus, baseline, policy = self.protocol()
         metrics = {'program_count': 12, 'attempted_variants': 36, 'passed_variants': 36,
                    'executed_cases': 108, 'failed_cases': 0, 'comparison_count': 24,
                    'independent_byte_error_denominator': 24, 'byte_error_exact_rate': 1.0,
@@ -152,16 +223,27 @@ class ReproductionGateTests(unittest.TestCase):
         summary = {'metrics': metrics, 'automated_checks_passed': True,
                    'formal_ineligible_programs': [], 'missing_programs': [],
                    'acceptance_ready': False, 'independent_human_review': 'not_assessed'}
-        check_summary(summary, 12)
+        check_summary(summary, corpus, baseline, policy)
         for key, value in [('executed_cases', 107), ('independently_correct_verified_rules', 47)]:
             changed = copy.deepcopy(summary)
             changed['metrics'][key] = value
             with self.assertRaises(ValueError):
-                check_summary(changed, 12)
+                check_summary(changed, corpus, baseline, policy)
         changed = copy.deepcopy(summary)
         changed['independent_human_review'] = 'passed'
         with self.assertRaisesRegex(ValueError, 'Old annotations'):
-            check_summary(changed, 12)
+            check_summary(changed, corpus, baseline, policy)
+
+    def test_case_counts_come_from_corpus_and_protocol_changes_are_explicit(self):
+        corpus, baseline, policy = self.protocol()
+        expected = expected_counts(corpus, baseline, policy)
+        corpus['entries'][0]['cases'].append({'case_id': 'additional'})
+        changed = expected_counts(corpus, baseline, policy)
+        self.assertEqual(changed['executed_cases'], expected['executed_cases'] + len(baseline['profiles']))
+        self.assertEqual(changed['comparison_count'], expected['comparison_count'])
+        baseline['profiles']['O3'] = ['-O3']
+        with self.assertRaisesRegex(ValueError, 'Unsupported.*protocol'):
+            expected_counts(corpus, baseline, policy)
 
 
 if __name__ == '__main__':

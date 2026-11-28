@@ -16,6 +16,7 @@
 
 历史输入公开存放于[复核资产](https://github.com/Yyd666/riscv-team-project/releases/tag/linux-review-input-20261128)，
 为数据归档预发布，属于复核输入，不是产品版本发布或最终验收。
+此输入为 hash-pinned（哈希固定）数据；SHA-256 能发现资产替换，不阻止维护者替换 release 资产。
 资产大小和 SHA-256 固定在 `evaluation/historical-review-input.json`，下载或解压后任何绑定不符均失败。
 原始批次 SHA-256 为 `0659a3ec8bef9c0a0d2a5d3efc1e8036bdc6eaedd7e3ce9b9c3b7360d7f0b60d`。
 
@@ -28,7 +29,8 @@ Ubuntu CI 安装过程见 `.github/workflows/linux-reproduction.yml`。
 ```sh
 python -m pip install -r requirements-foundation.txt
 mkdir -p artifacts
-curl --fail --location --retry 2 --max-time 90 --output artifacts/original-review-input.tar.xz https://github.com/Yyd666/riscv-team-project/releases/download/linux-review-input-20261128/original-review-input.tar.xz
+review_url="$(python -c 'import json; print(json.load(open("evaluation/historical-review-input.json"))["url"])')"
+curl --fail --location --retry 2 --max-time 90 --output artifacts/original-review-input.tar.xz -- "$review_url"
 python -B scripts/unpack_review_input.py --archive artifacts/original-review-input.tar.xz --manifest evaluation/historical-review-input.json --output artifacts/original-input
 python -B -m unittest discover -s backend/tests -v
 python -B scripts/run_evaluation_corpus.py --corpus evaluation/corpus.json --output artifacts/linux-reproduction
@@ -46,10 +48,13 @@ python -B scripts/prepare_review_copy.py --package-root artifacts/original-input
 写入独立派生目录；标注数值、身份声明、日期与裁决不变。`relocation.json` 保存原始/派生哈希及映射。
 随后调用现有 `validate_reviews`，使用新运行的 GNU 工具读取原 ELF。
 Windows 的路径检查不能代替此步骤，`--validate` 在 Windows 返回 5 并记录未完成状态。
+Linux 缺少 GNU 校验器的 Python 依赖时，返回 5 并在创建派生目录前报告错误；
+归档缺少原批次或其绑定不符时，解压在创建输出目录前失败。写入过程失败时保留已有输出作诊断，不自动删除证据。
 
 ## 结果与归档边界
 
-CI 产物名为 `linux-reproduction-<提交号>`，保留 30 天，应在到期前下载备份。
+修订 CI 产物名为 `linux-reproduction-py<版本>-<提交号>`，保留 30 天，应在到期前下载备份。
+首轮旧产物名 `linux-reproduction-<提交号>` 不改名、不覆盖。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -66,7 +71,7 @@ CI 产物名为 `linux-reproduction-<提交号>`，保留 30 天，应在到期�
 `official_upload_verified=false`、`acceptance_ready=false` 保留。
 新批次的 `new_batch_human_review=not_assessed` 不因历史复核通过而改变。
 
-## 本轮验证记录
+## 首轮验证记录
 
 2026-11-28：[Ubuntu 复现与历史复核 CI](https://github.com/Yyd666/riscv-team-project/actions/runs/46105552366)
 在实现提交 `60f2c3ebf608e76afbc49caadb762c0a2f20df04` 上全部通过。
@@ -90,3 +95,29 @@ CI 归档已下载备份，外层 ZIP 为 47,149,288 字节，SHA-256 为
 `bab697959d13457c3c14fac2f47e127308c1f5954e84f4db9e9bde4abbb119d8`。
 以上为该固定提交的证据；后续 CI 每次创建新批次，不覆写此批次或历史原件。
 PR 人工审阅与比赛验收状态独立，限制字段仍为 false。
+
+同轮文档提交 `59b3804dc4acd5c909dea20db26d6b9cb11f5809` 另有
+[Ubuntu 归档](https://github.com/Yyd666/riscv-team-project/actions/runs/46105960209)：
+47,149,095 字节，SHA-256 `8eeeea71ad82e317ea5cef59987b796524081ae81323bcb911c3691fe1fe4550`。
+批次为 `evaluation-6fd2e289c8f147ef9524a30f5d272757`，其 `batch.json` SHA-256 为
+`f78f9223f5ac89336f251dbfe9631fe2dc6ed68875c1a1ef59a6bcad9764eb6c`。
+该归档也已下载并逐项核对 2,859 份文件，与前述 `60f2c3e` 的归档分别绑定。
+
+## PR #41 审阅修订
+
+修订保留 Python 3.10+，三个新增脚本共用分块 SHA-256，不再依赖 Python 3.11 的 `file_digest`。
+CI 在 Ubuntu 分别用 Python 3.10 和 3.12 跑完整测试、真实编译执行、GNU 历史复核及 UI 集成，
+另用 Windows Python 3.10 检查宿主兼容性；依赖的脚本、后端、界面资产、契约、配置、语料或依赖声明变化均触发该门禁。
+checkout 保持 PR head SHA，核验实际待合入提交，不将 GitHub 临时合并提交当作实现版本。
+
+用例总数从 `evaluation/corpus.json` 的各程序 `cases` 数量及基线配置数推导；
+比较和规则数量依据 `config/baseline.json`、`config/attribution-policy.json` 的固定协议推导。
+不支持的新增档位或规则仍明确拒绝，不能用自动计数代替协议升级。
+`reproduction.json` 增加预期数量及其来源哈希，错误同时报告实测值、期望值和来源。
+UI 资源递归纳入快照，嵌套资源同样检查实现绑定。
+
+本地修订测试共 150 项：Windows 90 项通过、60 项因 Linux/RISC-V 环境跳过；
+其中 14 项复核边界测试通过。新覆盖标注 ELF 哈希不匹配、证据越界、缺依赖、缺裁决、
+归档缺原批次/绑定错误，以及某个程序增加用例后的计数推导。
+修订提交的实际双版本运行记录以 [PR #41 检查](https://github.com/Yyd666/riscv-team-project/pull/41/checks)
+和对应 CI 归档为准；上述首轮 144 项记录不作为 Python 3.10 兼容证据。

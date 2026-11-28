@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,15 +12,11 @@ sys.path.insert(0, str(ROOT))
 
 from backend.app.execution.engine import atomic_json
 from backend.app.reporting.viewer import ASSETS, write_view
+from scripts.evidence_hashes import sha256_file as sha
 from scripts.evaluate_attribution import evaluate
 from scripts.prepare_review_copy import relocate
 from scripts.render_evaluation_report import render
 from scripts.validate_reviews import _corpus_ids, _validate_batch
-
-
-def sha(path: Path) -> str:
-    with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def require(condition: bool, message: str) -> None:
@@ -29,24 +24,45 @@ def require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
-def check_summary(summary: dict, count: int) -> None:
-    metrics = summary['metrics']
-    expected = {
-        'program_count': count, 'attempted_variants': count * 3,
-        'passed_variants': count * 3, 'executed_cases': count * 9,
-        'failed_cases': 0, 'comparison_count': count * 2,
-        'independent_byte_error_denominator': count * 2,
-        'byte_error_exact_rate': 1.0, 'claimed_verified_rules': count * 4,
-        'independently_correct_verified_rules': count * 4,
+def expected_counts(corpus: dict, baseline: dict, policy: dict) -> dict:
+    entries = corpus['entries']
+    profiles = set(baseline['profiles'])
+    reference = baseline['comparison_reference']
+    candidates, rules = policy['candidate_profiles'], policy['required_rules']
+    # The evaluator still supports only this fixed protocol. More cases are allowed;
+    # adding profiles/rules requires changing the evaluation protocol, not relaxing this gate.
+    require(profiles == {'O0', 'O2', 'Os'} and reference == policy['reference_profile'] == 'O2'
+            and set(candidates) == profiles - {reference} and len(candidates) == 2
+            and set(rules) == {'R001', 'R002'} and len(rules) == 2,
+            'Unsupported config/baseline.json or config/attribution-policy.json protocol')
+    require(bool(entries) and all(entry.get('cases') for entry in entries),
+            'evaluation/corpus.json must register cases for every program')
+    count = len(entries)
+    comparisons = count * len(candidates)
+    return {
+        'program_count': count, 'attempted_variants': count * len(profiles),
+        'passed_variants': count * len(profiles),
+        'executed_cases': sum(len(entry['cases']) for entry in entries) * len(profiles),
+        'failed_cases': 0, 'comparison_count': comparisons,
+        'independent_byte_error_denominator': comparisons,
+        'byte_error_exact_rate': 1.0, 'claimed_verified_rules': comparisons * len(rules),
+        'independently_correct_verified_rules': comparisons * len(rules),
     }
+
+
+def check_summary(summary: dict, corpus: dict, baseline: dict, policy: dict) -> dict:
+    metrics = summary['metrics']
+    expected = expected_counts(corpus, baseline, policy)
     for key, value in expected.items():
-        require(metrics.get(key) == value, f'Unexpected {key}: {metrics.get(key)!r}')
+        require(metrics.get(key) == value, f'Unexpected {key}: observed={metrics.get(key)!r}, expected={value!r}'
+                ' from evaluation/corpus.json cases and config/baseline.json / attribution-policy.json')
     require(summary.get('automated_checks_passed') is True, 'Independent GNU checks failed')
     require(summary.get('formal_ineligible_programs') == [], 'Batch is not formally eligible')
     require(summary.get('missing_programs') == [], 'Missing registered programs')
     require(summary.get('acceptance_ready') is False, 'Unexpected final acceptance claim')
     require(summary.get('independent_human_review') == 'not_assessed',
             'Old annotations must not be reassigned to a new batch')
+    return expected
 
 
 def compare_batches(old_path: Path, new_path: Path) -> list[dict]:
@@ -105,7 +121,9 @@ def audit(output: Path, historical_root: Path | None = None) -> dict:
         require((batch_path.parent / 'implementation/evaluation/LICENSE').read_bytes()
                 == notice.read_bytes(), 'Implementation license snapshot mismatch')
     summary = evaluate(corpus, batch_path.parent / 'experiments')
-    check_summary(summary, len(ids))
+    baseline = json.loads((ROOT / 'config/baseline.json').read_bytes())
+    policy = json.loads((ROOT / 'config/attribution-policy.json').read_bytes())
+    expected = check_summary(summary, frozen, baseline, policy)
     atomic_json(output / 'evaluation-summary.json', summary)
     (output / 'evaluation-report.md').write_text(render(summary), encoding='utf-8')
     ui = {}
@@ -113,7 +131,7 @@ def audit(output: Path, historical_root: Path | None = None) -> dict:
         page = write_view(Path(row['result_path']), output / 'ui' / f'{program}.html')
         ui[program] = {'path': page.relative_to(output).as_posix(), 'sha256': sha(page)}
     assets = {p.relative_to(ROOT).as_posix(): sha(p)
-              for p in sorted(ASSETS.glob('*')) if p.is_file()}
+              for p in sorted(ASSETS.rglob('*')) if p.is_file()}
     for relative, digest in assets.items():
         require(sha(batch_path.parent / 'implementation' / relative) == digest,
                 'Rendered UI assets differ from the frozen implementation')
@@ -126,6 +144,9 @@ def audit(output: Path, historical_root: Path | None = None) -> dict:
         'event_sha': os.environ.get('GITHUB_SHA'),
         'batch_id': batch['batch_id'], 'batch_sha256': batch_sha,
         'corpus_sha256': batch['corpus_sha256'], 'metrics': summary['metrics'],
+        'expected_metrics': expected,
+        'expectation_sources_sha256': {name: sha(ROOT / name) for name in
+            ('evaluation/corpus.json', 'config/baseline.json', 'config/attribution-policy.json')},
         'verified_manifest_files': len(batch['artifact_sha256']),
         'ui': ui, 'ui_source_sha256': assets, 'automated_checks_passed': True,
         'historical_review': {'status': 'not_run'},
