@@ -29,4 +29,4 @@
 - 个人身份、官方提交和最终验收不由本次对话确认推定：
   `external_human_review=not_assessed`、`human_identity_verified=false`、
   `official_upload_verified=false`、`acceptance_ready=false` 保留。
-- PR #42 未合并。
+- PR #42 已合并 main（`b4d7e8f`）。
