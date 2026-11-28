@@ -29,7 +29,9 @@ def read_result(path: Path) -> dict:
 
 def metadata(data: dict, path: Path | None, group: dict, *, item_id=None, display=None) -> dict:
     variants = data['variants']
-    selected = next((v for v in variants if v['optimization'] == data['selection']['optimization']), {})
+    selection = data.get('selection') or {}
+    optimization = selection.get('optimization')
+    selected = next((v for v in variants if v['optimization'] == optimization), {})
     metrics = selected.get('metrics') or {}
     o2 = next((v for v in variants if v['optimization'] == 'O2'), {})
     o2_text = (o2.get('metrics') or {}).get('text_section_bytes')
@@ -43,7 +45,7 @@ def metadata(data: dict, path: Path | None, group: dict, *, item_id=None, displa
         'experiment_id': data['experiment_id'], 'is_mock': data['is_mock'],
         'created_at': data['created_at'], 'profiles': [v['optimization'] for v in variants],
         'statuses': {v['optimization']: v['status'] for v in variants},
-        'selection': data['selection']['optimization'], 'text_section_bytes': size,
+        'selection': optimization, 'text_section_bytes': size,
         'kernel_code_bytes': metrics.get('kernel_code_bytes'),
         'instruction_count': metrics.get('kernel_static_instruction_count'),
         'compressed_instruction_count': metrics.get('kernel_compressed_instruction_count'),

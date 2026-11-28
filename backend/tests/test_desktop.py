@@ -1,8 +1,11 @@
 """Desktop regressions. Fabricated inputs are never evaluation evidence."""
 import copy
+import base64
+import hashlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -108,6 +111,60 @@ class DesktopTests(unittest.TestCase):
         item = self.api._find(self.local())
         self.assertEqual((item['cases_passed'], item['cases_total'], item['cases_executed']), (1, 2, 1))
         self.assertEqual((item['configurations_passed'], item['configurations_total']), (1, 2))
+
+    def test_all_failed_record_loads_refreshes_and_renders_without_recommendation(self):
+        original = (ROOT / 'contracts/examples/experiment.failed.mock.json').read_bytes()
+        self.source.write_bytes(original)
+        item_id = self.local()
+        for item in (self.api._find(item_id), self.api.refresh()['experiments'][0]):
+            self.assertIsNone(item['selection'])
+            self.assertIsNone(item['text_section_bytes'])
+            self.assertIsNone(item['kernel_code_bytes'])
+            self.assertEqual((item['cases_passed'], item['cases_total'], item['cases_executed']), (0, 9, 0))
+            self.assertEqual((item['configurations_passed'], item['configurations_total']), (0, 3))
+        answer = self.api.report(item_id)
+        self.assertTrue(answer['ok'], answer)
+        self.assertIsNone(answer['item']['selection'])
+        self.assertIsNone(app.view_payload(answer['html'])['experiment']['selection'])
+        self.assertEqual(self.source.read_bytes(), original)
+        batch = self.root / 'batch'
+        failed = batch / 'experiments/failed/result.json'
+        failed.parent.mkdir(parents=True)
+        failed.write_bytes(original)
+        with patch.object(app, 'GROUPS', ({'key': 'm2', 'label': '失败回归夹具', 'batch': batch},)):
+            catalog = self.api.refresh()
+            self.assertEqual(catalog['groups'][0]['count'], 1)
+            self.assertIsNone(catalog['experiments'][0]['selection'])
+
+    def test_failed_example_direct_smoke_entry(self):
+        result = subprocess.run([sys.executable, '-B', str(ROOT / 'desktop/app.py'), '--smoke',
+            '--experiment', str(ROOT / 'contracts/examples/experiment.failed.mock.json')],
+            cwd=ROOT, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', errors='replace'))
+
+    def test_disk_snapshot_preserves_executable_csp_hashes(self):
+        self.source.write_bytes((ROOT / 'contracts/examples/experiment.failed.mock.json').read_bytes())
+        page = self.root / 'snapshot.html'
+        write_view(self.source, page)
+        data = app.snapshot(page)
+        item = app.metadata(data['experiment'], None, {'key': 'm2', 'label': '失败历史快照'})
+        item.update(ui_path=str(page), source_ui_path=str(page))
+        self.api._catalog = {'experiments': [item]}
+        answer = self.api.report(item['id'])
+        self.assertTrue(answer['ok'], answer)
+        self.assertIsNone(answer['item']['selection'])
+        raw = Path(answer['path']).read_bytes()  # read_text would conceal Windows newline translation.
+        policy = re.search(br'http-equiv="Content-Security-Policy" content="([^"]+)"', raw)[1]
+        counts = {'script': 0, 'style': 0}
+        for match in re.finditer(br'<(script|style)([^>]*)>(.*?)</\1>', raw, re.S):
+            tag, attributes, body = match.groups()
+            if b'application/json' in attributes:
+                continue
+            counts[tag.decode()] += 1
+            self.assertNotIn(b'\r\n', body)
+            token = b"'sha256-" + base64.b64encode(hashlib.sha256(body).digest()) + b"'"
+            self.assertIn(token, policy)
+        self.assertEqual(counts, {'script': 2, 'style': 1})
 
     def test_invalid_json_shape_and_oversized_input_are_diagnosed(self):
         for text in ('[]', '{}', ' ' * (16 * 1024 * 1024 + 1)):

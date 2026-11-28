@@ -35,8 +35,15 @@ jobs:
         run: python -B -m unittest backend.tests.test_desktop backend.tests.test_viewer -v
       - name: Desktop JavaScript syntax
         run: node --check desktop/ui/app.js
+      - name: Desktop failure-record UI regressions
+        run: node --test desktop/tests/ui.test.cjs
       - name: Documented direct-script entry without native GUI
         run: python -B desktop/app.py --smoke --experiment contracts/examples/experiment.mock.json
+      - name: All-failed experiment direct-script entry
+        run: python -B desktop/app.py --smoke --experiment contracts/examples/experiment.failed.mock.json
+      - name: Windows unusable Python alias fallback
+        if: runner.os == 'Windows'
+        run: python -B desktop/tests/launcher_probe.py
       - name: Windows launcher setup and second launch
         if: runner.os == 'Windows'
         shell: cmd

@@ -200,8 +200,9 @@ async function pollRun() {
     }
     setRunBusy(false);
     state.runJob = null;
-    if (status.status === "completed") {
-      els.runStatus.textContent = "运行完成，正在刷新结果…";
+    if (status.status === "completed" || (status.status === "failed" && status.exit_code === 3 && status.result_path)) {
+      const succeeded = status.status === "completed";
+      els.runStatus.textContent = succeeded ? "运行完成，正在刷新结果…" : "运行失败（exit 3），正在加载诊断记录…";
       state.runResult = status.result_path;
       await refreshCatalog();
       const item = state.catalog.experiments.find(
@@ -209,10 +210,10 @@ async function pollRun() {
       );
       if (item) {
         await selectExperiment(item.id);
-        els.runStatus.textContent = `运行完成 · ${item.display || item.id}`;
-        toast("实验运行完成，已打开新结果");
+        els.runStatus.textContent = `${succeeded ? "运行完成" : "运行失败（exit 3）"} · ${item.display || item.id}`;
+        toast(succeeded ? "实验运行完成，已打开新结果" : "实验运行失败，已打开诊断记录", !succeeded);
       } else {
-        els.runStatus.textContent = "运行完成；结果已写入 artifacts/desktop-runs";
+        els.runStatus.textContent = `${succeeded ? "运行完成" : "运行失败（exit 3）"}；记录已写入 artifacts/desktop-runs`;
       }
     } else if (status.status === "cancelled") {
       els.runStatus.textContent = "运行已取消";

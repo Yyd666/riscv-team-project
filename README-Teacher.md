@@ -6,7 +6,7 @@
 
 Windows 安装 Python 3.10 或更新版本，勾选 Add Python to PATH；完整解压源码后双击 `Start-Desktop.cmd` 或 `启动桌面版.cmd`。路径可以包含空格。
 
-启动器使用专用 `.venv-desktop`，每次检查固定依赖版本及导入是否可用。缺失或安装失败后会重新安装，已有的 foundation 环境不代替桌面依赖。首次准备需要联网；依赖就绪后浏览本地报告不需要外部网络。Windows 还需要 Microsoft Edge WebView2 Runtime。
+启动器先执行版本探测；`python.exe` 只是不可用的 Store 别名或版本不足时，会继续探测 `py -3`。启动器使用专用 `.venv-desktop`，每次检查固定依赖版本及导入是否可用。缺失或安装失败后会重新安装，已有的 foundation 环境不代替桌面依赖。首次准备需要联网；依赖就绪后浏览本地报告不需要外部网络。Windows 还需要 Microsoft Edge WebView2 Runtime。
 
 启动错误会留在控制台，原生窗口的启动日志位于 `artifacts/desktop-launch.log`。可运行 `desktop/run-desktop-console.cmd` 查看完整诊断。
 
@@ -16,7 +16,7 @@ Windows 安装 Python 3.10 或更新版本，勾选 Add Python to PATH；完整�
 - M2、EVAL-02 和本次桌面运行分别分组；已经提供便携清单的教师包可浏览预生成 HTML。
 - 实时记录每次打开或刷新报告均复用完整 Schema、登记输出、推荐及现有归因证据校验；顶部摘要来自同一次生成的报告数据。已有 HTML 缓存不能绕过校验。
 - 便携 HTML 只能说明历史快照的记录。窗口显著标记“历史快照，当前证据未重验”，顶部摘要从内嵌数据重算；不将清单中的旧摘要当作已验证结果，不执行原 HTML 自带的脚本。
-- “用例执行”按登记输入数乘实际配置数统计计划执行数；另显示已执行次数及配置通过数。编译失败导致未执行的用例不会从计划分母消失。
+- “用例执行”按登记输入数乘实际配置数统计计划执行数；另显示已执行次数及配置通过数。编译失败导致未执行的用例不会从计划分母消失。全部配置失败时仍可打开记录，显示无推荐和缺失体积，不补写为0。
 - “浏览器”打开本次生成的完整报告，保留证据及结论边界。窗口与报告均不能自动持续监测后来改变的外部文件。
 
 ## 可运行程序与环境
@@ -39,7 +39,7 @@ $env:OPTIPILOT_WSL_PYTHON='/home/yourname/optipilot-wsl/bin/python'
 .\Start-Desktop.cmd
 ```
 
-Linux 桌面使用当前 Python 和同一工具链检查。新实验写入 `artifacts/desktop-runs/`，不改写历史批次；同时只允许一个任务。取消请求由 Linux 适配器交给原 CLI，以中断现有 ProcessRunner 并清理工具进程组，清理完成后才报告“已取消”。关闭窗口也请求清理；超时和输出超限不计为成功。
+Linux 桌面使用当前 Python 和同一工具链检查。新实验写入 `artifacts/desktop-runs/`，不改写历史批次；同时只允许一个任务。退出码3且已生成有效 `result.json` 的失败运行也会刷新并打开诊断记录，状态仍为失败。取消请求由 Linux 适配器交给原 CLI，以中断现有 ProcessRunner 并清理工具进程组，清理完成后才报告“已取消”。关闭窗口也请求清理；超时和输出超限不计为成功。
 
 ## 验证与交付范围
 

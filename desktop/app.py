@@ -72,7 +72,7 @@ GROUPS = (
 def _experiment(path: Path, group: dict, *, display=None, item_id=None):
     try:
         item = metadata(_read_result(path), path, group, display=display, item_id=item_id)
-    except (OSError, ValueError):
+    except (OSError, ValueError, TypeError):
         return None
     return item
 
@@ -153,7 +153,7 @@ class Api:
             item = metadata(data, result_path, {'key': 'local', 'label': '本地文件夹'},
                 display=f"{display_folder or result_path.parent.name} · {data['benchmark_id']}",
                 item_id='local:' + hashlib.sha256(str(result_path).encode('utf-8')).hexdigest()[:16])
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, TypeError) as error:
             return {'ok': False, 'error': f'实验记录读取失败：{error}'}
         self._local_items = [entry for entry in self._local_items if entry['id'] != item['id']]
         self._local_items.append(item)
@@ -170,7 +170,7 @@ class Api:
             _, manifest, _, _ = _load_assets(ROOT)
         except (OSError, ValueError, ExecutionError):
             return []
-        return [{"id": row["id"], "family": "CLI登记样例", "split": "development"}
+        return [{"id": row["id"], "family": "CLI冒烟样例", "split": "smoke"}
                 for row in manifest['benchmarks']]
 
     def start_run(self, benchmark: str, profiles: list[str]) -> dict:
@@ -308,7 +308,7 @@ class Api:
             if item.get('portable'):
                 data = snapshot(Path(item.get('source_ui_path') or item['ui_path']))
                 html = _snapshot_html(render_view(data))
-                with output.open('x', encoding='utf-8') as stream:
+                with output.open('x', encoding='utf-8', newline='') as stream:
                     stream.write(html)
                 path = None
             else:

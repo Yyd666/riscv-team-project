@@ -3,10 +3,10 @@ setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
 set "PYCMD="
-where python >nul 2>nul
+python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>nul
 if not errorlevel 1 set "PYCMD=python"
 if not defined PYCMD (
-  where py >nul 2>nul
+  py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>nul
   if not errorlevel 1 set "PYCMD=py -3"
 )
 if not defined PYCMD (
