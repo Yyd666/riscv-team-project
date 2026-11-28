@@ -1,0 +1,125 @@
+{
+  "schema_version": "0.1.0",
+  "corpus_version": "external-0.1.0",
+  "status": "frozen",
+  "description": "EVAL-02 supplementary external-source corpus. Three upstream C computational functions adapted only for the registered stdin/stdout harness; not a replacement for the frozen 12-program corpus and not an acceptance claim.",
+  "entries": [
+    {
+      "program_id": "base58",
+      "family": "encoding",
+      "split": "external",
+      "source": "evaluation/external/programs/base58/main.c",
+      "provenance": "upstream:bitcoin/libbase58@b1dd03fa8d1be4be076bb6152325c6b5cf64f678",
+      "source_origin": "external_upstream",
+      "license": "MIT",
+      "upstream": {
+        "project": "bitcoin/libbase58",
+        "url": "https://github.com/bitcoin/libbase58",
+        "commit": "b1dd03fa8d1be4be076bb6152325c6b5cf64f678",
+        "path": "base58.c",
+        "file": "evaluation/external/upstream/libbase58/base58.c",
+        "license_file": "evaluation/external/licenses/libbase58-COPYING",
+        "adaptation_file": "evaluation/external/adaptation/base58.diff"
+      },
+      "oracle": {
+        "file": "evaluation/external/oracles/base58_ref.py",
+        "method": "independent_python_base58_encoder"
+      },
+      "cases": [
+        {
+          "case_id": "normal",
+          "stdin": "evaluation/external/programs/base58/cases/normal.in",
+          "expected_stdout": "evaluation/external/programs/base58/cases/normal.out"
+        },
+        {
+          "case_id": "boundary",
+          "stdin": "evaluation/external/programs/base58/cases/boundary.in",
+          "expected_stdout": "evaluation/external/programs/base58/cases/boundary.out"
+        },
+        {
+          "case_id": "special",
+          "stdin": "evaluation/external/programs/base58/cases/special.in",
+          "expected_stdout": "evaluation/external/programs/base58/cases/special.out"
+        }
+      ]
+    },
+    {
+      "program_id": "crc32",
+      "family": "checksum",
+      "split": "external",
+      "source": "evaluation/external/programs/crc32/main.c",
+      "provenance": "upstream:lammertb/libcrc@7719e2112a9a960b1bba130d02bebdf58e8701f1",
+      "source_origin": "external_upstream",
+      "license": "MIT",
+      "upstream": {
+        "project": "lammertb/libcrc",
+        "url": "https://github.com/lammertb/libcrc",
+        "commit": "7719e2112a9a960b1bba130d02bebdf58e8701f1",
+        "path": "src/crc32.c",
+        "file": "evaluation/external/upstream/libcrc/crc32.c",
+        "license_file": "evaluation/external/licenses/libcrc-LICENSE",
+        "adaptation_file": "evaluation/external/adaptation/crc32.diff"
+      },
+      "oracle": {
+        "file": "evaluation/external/oracles/crc32_ref.py",
+        "method": "independent_python_bitwise_crc32"
+      },
+      "cases": [
+        {
+          "case_id": "normal",
+          "stdin": "evaluation/external/programs/crc32/cases/normal.in",
+          "expected_stdout": "evaluation/external/programs/crc32/cases/normal.out"
+        },
+        {
+          "case_id": "boundary",
+          "stdin": "evaluation/external/programs/crc32/cases/boundary.in",
+          "expected_stdout": "evaluation/external/programs/crc32/cases/boundary.out"
+        },
+        {
+          "case_id": "special",
+          "stdin": "evaluation/external/programs/crc32/cases/special.in",
+          "expected_stdout": "evaluation/external/programs/crc32/cases/special.out"
+        }
+      ]
+    },
+    {
+      "program_id": "siphash",
+      "family": "keyed_hash",
+      "split": "external",
+      "source": "evaluation/external/programs/siphash/main.c",
+      "provenance": "upstream:veorq/SipHash@32d067603b93b47828700880649198e0bfbbcffa",
+      "source_origin": "external_upstream",
+      "license": "CC0-1.0",
+      "upstream": {
+        "project": "veorq/SipHash",
+        "url": "https://github.com/veorq/SipHash",
+        "commit": "32d067603b93b47828700880649198e0bfbbcffa",
+        "path": "siphash.c",
+        "file": "evaluation/external/upstream/siphash/siphash.c",
+        "license_file": "evaluation/external/licenses/siphash-LICENSE_CC0",
+        "adaptation_file": "evaluation/external/adaptation/siphash.diff"
+      },
+      "oracle": {
+        "file": "evaluation/external/oracles/siphash_ref.py",
+        "method": "independent_python_siphash24"
+      },
+      "cases": [
+        {
+          "case_id": "normal",
+          "stdin": "evaluation/external/programs/siphash/cases/normal.in",
+          "expected_stdout": "evaluation/external/programs/siphash/cases/normal.out"
+        },
+        {
+          "case_id": "boundary",
+          "stdin": "evaluation/external/programs/siphash/cases/boundary.in",
+          "expected_stdout": "evaluation/external/programs/siphash/cases/boundary.out"
+        },
+        {
+          "case_id": "special",
+          "stdin": "evaluation/external/programs/siphash/cases/special.in",
+          "expected_stdout": "evaluation/external/programs/siphash/cases/special.out"
+        }
+      ]
+    }
+  ]
+}

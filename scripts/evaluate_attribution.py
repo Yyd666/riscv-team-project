@@ -32,7 +32,7 @@ def _fraction(numerator, denominator):
     return numerator / denominator if denominator else None
 
 
-def _corpus_issues(corpus, *, root=ROOT):
+def _corpus_issues(corpus, *, root=ROOT, external=False):
     if not isinstance(corpus, dict) or not isinstance(corpus.get("entries"), list):
         raise ValueError("Corpus must contain an entries list")
     entries = corpus.get("entries", [])
@@ -59,20 +59,30 @@ def _corpus_issues(corpus, *, root=ROOT):
         raise ValueError("Duplicate corpus program IDs")
     if corpus.get("status") != "frozen":
         issues.append("Corpus is not frozen")
-    for key in ("family", "provenance", "source_origin"):
-        development = {entry.get(key) for entry in entries if entry["split"] == "development"}
-        held_out = {entry.get(key) for entry in entries if entry["split"] == "held_out"}
-        if development & held_out:
-            issues.append(f"Development/held-out {key} leakage: {sorted(development & held_out, key=str)}")
-        if None in development | held_out:
-            issues.append(f"Missing corpus {key}")
-    counts = Counter(entry["split"] for entry in entries)
-    for split in ("development", "held_out"):
-        target = corpus.get(split + "_target")
-        if not isinstance(target, int) or target < 6 or counts[split] < target:
-            issues.append(f"{split} program target not met: {counts[split]}/{target}")
+    if external:
+        if len(entries) != 3:
+            issues.append(f"External program count must be 3: {len(entries)}")
+        if len({entry.get("family") for entry in entries}) != 3:
+            issues.append("External corpus requires three distinct algorithm families")
+        projects = {entry.get("upstream", {}).get("project") for entry in entries}
+        if len(projects) < 2 or None in projects:
+            issues.append("External corpus requires at least two upstream projects")
+    else:
+        for key in ("family", "provenance", "source_origin"):
+            development = {entry.get(key) for entry in entries if entry["split"] == "development"}
+            held_out = {entry.get(key) for entry in entries if entry["split"] == "held_out"}
+            if development & held_out:
+                issues.append(f"Development/held-out {key} leakage: {sorted(development & held_out, key=str)}")
+            if None in development | held_out:
+                issues.append(f"Missing corpus {key}")
+        counts = Counter(entry["split"] for entry in entries)
+        for split in ("development", "held_out"):
+            target = corpus.get(split + "_target")
+            if not isinstance(target, int) or target < 6 or counts[split] < target:
+                issues.append(f"{split} program target not met: {counts[split]}/{target}")
     for entry in entries:
-        if entry["split"] not in {"development", "held_out"}:
+        allowed_splits = {"external"} if external else {"development", "held_out"}
+        if entry["split"] not in allowed_splits:
             issues.append(f"Invalid split for {entry['program_id']}")
         source = (root / entry["source"]).resolve()
         if not source.is_relative_to(root) or not source.is_file() or _sha(source) != entry.get("source_sha256"):
@@ -87,13 +97,16 @@ def _corpus_issues(corpus, *, root=ROOT):
     return issues
 
 
-def _formal_provenance(source, result, corpus, corpus_sha256):
+def _formal_provenance(source, result, corpus, corpus_sha256, *, external=False):
     """Diagnostic measurements remain useful, but cannot satisfy a frozen run."""
     try:
         workspace = source.parent
         capture = json.loads((workspace / "evaluation.json").read_bytes())
-        if capture.get("mode") != "formal" or capture.get("case_binding_origin") != "registered_hashes":
+        allowed_modes = {"formal", "external"} if external else {"formal"}
+        if capture.get("mode") not in allowed_modes or capture.get("case_binding_origin") != "registered_hashes":
             return "Diagnostic run or inputs were discovered instead of frozen"
+        if external and capture.get("external") is not True:
+            return "External provenance flag is missing"
         if corpus.get("status") != "frozen":
             return "Formal evaluation requires a frozen corpus"
         if capture.get("corpus_sha256") != corpus_sha256 or _sha(workspace / "evaluation-corpus.json") != corpus_sha256:
@@ -117,6 +130,8 @@ def _formal_provenance(source, result, corpus, corpus_sha256):
                     "backend/app/pipeline.py", "scripts/run_evaluation_corpus.py", "scripts/evaluate_attribution.py",
                     "scripts/evaluation_registry.py", "contracts/experiment.schema.json", "contracts/attribution.schema.json",
                     "config/baseline.json", "config/attribution-policy.json", "evaluation/corpus.json"}
+        if external:
+            required.add("scripts/external_registry.py")
         if not isinstance(source_hashes, dict) or not required <= source_hashes.keys():
             return "Implementation source inventory is incomplete"
         for name, expected in source_hashes.items():
@@ -129,10 +144,10 @@ def _formal_provenance(source, result, corpus, corpus_sha256):
         return f"Formal execution provenance unavailable or inconsistent: {error}"
 
 
-def evaluate(corpus_path: Path, artifacts_root: Path) -> dict[str, Any]:
+def evaluate(corpus_path: Path, artifacts_root: Path, *, external: bool = False) -> dict[str, Any]:
     corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
     corpus_sha256 = _sha(corpus_path)
-    corpus_issues = _corpus_issues(corpus)
+    corpus_issues = _corpus_issues(corpus, external=external)
     entries = corpus.get("entries", [])
     by_id = {entry["program_id"]: entry for entry in entries}
     located = {program: [] for program in by_id}
@@ -170,7 +185,8 @@ def evaluate(corpus_path: Path, artifacts_root: Path) -> dict[str, Any]:
                 rejected, reason = "invalid_result", "All three profiles are required for the fixed-profile evaluation"
             if not rejected:
                 observed.append(program)
-                provenance_error = _formal_provenance(source, result, corpus, corpus_sha256)
+                provenance_error = _formal_provenance(source, result, corpus, corpus_sha256,
+                                                       external=external)
                 if provenance_error:
                     ineligible.append({"program_id": program, "reason": provenance_error})
                 for variant in result["variants"]:
@@ -301,12 +317,13 @@ def main() -> int:
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--artifacts", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--external", action="store_true", help="Audit the EVAL-02 external registry")
     args = parser.parse_args()
     output = args.output.resolve()
     if output == args.corpus.resolve() or output.name == "result.json" or output.is_relative_to(args.artifacts.resolve()):
         parser.error("Output must be outside the input experiment tree and differ from the corpus")
     try:
-        result = evaluate(args.corpus.resolve(), args.artifacts.resolve())
+        result = evaluate(args.corpus.resolve(), args.artifacts.resolve(), external=args.external)
         output.parent.mkdir(parents=True, exist_ok=True)
         atomic_json(output, result)
     except (OSError, ValueError) as error:
