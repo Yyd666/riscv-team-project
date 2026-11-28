@@ -4,8 +4,8 @@
 
 本报告只覆盖登记在 `evaluation/external/corpus.json` 的 3 个外部程序。它不替换现有 12 程序冻结清单，不重新标注历史批次，也不构成外部金标准验收。双人人工复核尚未完成，当前结论只能标记为“外部来源机器补充验证通过”。QEMU 宿主耗时仅作诊断；不宣称目标处理器性能、普遍优化收益或自研编译算法收益。
 
-- 批次：`evaluation-983aea1413b94bad87e6c4ea1d38837e`
-- 实现提交：`bfe376b82bab55cbfd974a14fe83cddb23ee06a4`
+- 批次：`evaluation-f35c7712bfcc4dd7b3d6c867b18516d2`
+- 实现提交：`d60f732bd787daf7f06e33d25a508c72d30941e6`
 - 分支基线：PR #41 head `f7b8d84`；main 已合并 PR #41（`3d63c07`），本分支已合并 main，PR diff 只含 EVAL-02。
 - 来源候选、排除理由、许可证原文和适配策略：[evaluation/external/README.md](../evaluation/external/README.md)
 - 生成时间：2026-11-28T09:09:11.215300Z
@@ -68,9 +68,9 @@
 
 ## 证据与复现
 
-- 原始批次：`evaluation-983aea1413b94bad87e6c4ea1d38837e`
+- 原始批次：`evaluation-f35c7712bfcc4dd7b3d6c867b18516d2`
 - 归档清单：`bundle-sha256.json`（417 个文件）；`check_external_bundle.py --root` 已逐项校验
-- 本地备份：`artifacts/eval-02-external-983aea1413b94bad87e6c4ea1d38837e.tar.xz`（736 KiB，SHA-256 `6e6bc9c0722cb7123ab8003bee310b8c9598b60c5afb4e4b6aa5fd2591d617c7`）；解压到新目录后运行 `check_external_bundle.py`，已实测 417 个文件通过。
+- 本地备份：`artifacts/eval-02-external-f35c7712bfcc4dd7b3d6c867b18516d2.tar.xz`（736 KiB，SHA-256 `006597681d40cbe7e9e08011b21b3b68154654e8d270939e0094bfebb57d453a`）；解压到新目录后运行 `check_external_bundle.py`，已实测 417 个文件通过。
 - UI：`ui/` 下 3 份离线页面
 - 校验记录：`external-verification.json`
 
@@ -91,13 +91,13 @@ python -B scripts/check_external_bundle.py --root artifacts/external-evaluation
 
 ## CI 与可下载证据
 
-- [EVAL-02 external evaluation run 46129668800](https://github.com/Yyd666/riscv-team-project/actions/runs/46129668800) 在 `3e5172d` 上完成，Python 3.10/3.12 两个矩阵作业均 success；`bfe376b` 是实现提交，后续提交只改 workflow/证据脚本/文档。
-- 归档：`eval-02-external-py3.10-3e5172d…`（3,925,961 B）与 `eval-02-external-py3.12-3e5172d…`（3,925,826 B），保留 30 天；下载入口为 run 页面的 Artifacts 区域。
+- [EVAL-02 external evaluation run 46130859928](https://github.com/Yyd666/riscv-team-project/actions/runs/46130859928) 在 `d60f732` 上完成，Python 3.10/3.12 两个矩阵作业均 success；`d60f732` 是实现提交，后续提交只改 workflow/证据脚本/文档。
+- 归档：`eval-02-external-py3.10-d60f732…`（3,925,877 B）与 `eval-02-external-py3.12-d60f732…`（3,925,844 B），保留 30 天；下载入口为 run 页面的 Artifacts 区域。
 - 批次证据包含上游原件、适配 diff、oracle、许可证和编译源码；`bundle-sha256.json` 417 个文件，`check_external_bundle.py` 已通过。
-- 本地备份：`artifacts/eval-02-external-983aea1413b94bad87e6c4ea1d38837e.tar.xz`，SHA-256 `f75b20c528f9ce9164a837730a61191adb5e710da14a13f34a8ec2fc9fd59c16`。
 
 ## 人工复核状态
 
 - yyd 的原始 ELF 复核记录：待提交。
 - sjs 在不读取 yyd 标注内容前提下独立复核，再对照并记录分歧与裁决：待完成。
 - 在双人复核完成前，只能标记为“外部来源机器补充验证通过”，不能写成外部金标准验收完成；`acceptance_ready=false`、`human_identity_verified=false`、`official_upload_verified=false` 保留。
+
