@@ -123,6 +123,17 @@ class EvaluationRegistryTests(unittest.TestCase):
             self.assertEqual(program.case_binding_origin, "discovered_diagnostic")
             self.assertEqual(len(program.cases), 3)
 
+    def test_diagnostic_discovery_canonicalizes_repository_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, _, corpus = repository(Path(directory), registered_cases=False)
+            entry = corpus['entries'][0]
+            (root / 'path-alias').mkdir()
+            alias = root / 'path-alias' / '..'
+            canonical = prepare_program(root.resolve(), entry, diagnostic=True)
+            discovered = prepare_program(alias, entry, diagnostic=True)
+            self.assertEqual(discovered.input_hashes(), canonical.input_hashes())
+            self.assertEqual(discovered.case_binding_origin, 'discovered_diagnostic')
+
     def test_registry_omission_or_duplicate_case_cannot_pass(self):
         for kind in ("omission", "duplicate"):
             with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory:

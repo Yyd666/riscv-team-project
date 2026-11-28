@@ -92,6 +92,9 @@ def read_registry(root: Path, path: Path) -> tuple[dict, bytes]:
 
 
 def prepare_program(root: Path, entry: dict, *, diagnostic: bool) -> ProgramAssets:
+    # asset() returns canonical paths. Use the same root spelling for relative_to(),
+    # including Windows 8.3 temp paths and roots containing '..'.
+    root = root.resolve(strict=True)
     source = asset(root, entry["source"])
     raw = source.read_bytes()
     if digest(raw) != entry["source_sha256"]:

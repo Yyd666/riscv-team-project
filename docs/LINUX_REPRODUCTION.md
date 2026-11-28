@@ -116,7 +116,9 @@ checkout 保持 PR head SHA，核验实际待合入提交，不将 GitHub 临时
 `reproduction.json` 增加预期数量及其来源哈希，错误同时报告实测值、期望值和来源。
 UI 资源递归纳入快照，嵌套资源同样检查实现绑定。
 
-本地修订测试共 150 项：Windows 90 项通过、60 项因 Linux/RISC-V 环境跳过；
+新增 Windows CI 还暴露了旧诊断用例发现的短路径问题：`asset()` 返回规范路径，原调用方却使用
+未规范化的根目录进行 `relative_to()`。现统一根目录路径，保留既有目录边界检查，并加入别名路径回归。
+本地修订测试共 151 项：Windows 91 项通过、60 项因 Linux/RISC-V 环境跳过；
 其中 14 项复核边界测试通过。新覆盖标注 ELF 哈希不匹配、证据越界、缺依赖、缺裁决、
 归档缺原批次/绑定错误，以及某个程序增加用例后的计数推导。
 修订提交的实际双版本运行记录以 [PR #41 检查](https://github.com/Yyd666/riscv-team-project/pull/41/checks)
