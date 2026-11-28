@@ -7,3 +7,4 @@
 *.out text eol=lf
 *.txt text eol=lf
 *.yml text eol=lf
+*.cmd text eol=crlf

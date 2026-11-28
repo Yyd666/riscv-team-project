@@ -1,0 +1,74 @@
+name: Desktop checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            python: '3.10'
+          - os: ubuntu-24.04
+            python: '3.10'
+          - os: ubuntu-24.04
+            python: '3.12'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements-foundation.txt
+      - name: Desktop and existing viewer regressions
+        run: python -B -m unittest backend.tests.test_desktop backend.tests.test_viewer -v
+      - name: Desktop JavaScript syntax
+        run: node --check desktop/ui/app.js
+      - name: Desktop failure-record UI regressions
+        run: node --test desktop/tests/ui.test.cjs
+      - name: Documented direct-script entry without native GUI
+        run: python -B desktop/app.py --smoke --experiment contracts/examples/experiment.mock.json
+      - name: All-failed experiment direct-script entry
+        run: python -B desktop/app.py --smoke --experiment contracts/examples/experiment.failed.mock.json
+      - name: Windows unusable Python alias fallback
+        if: runner.os == 'Windows'
+        run: python -B desktop/tests/launcher_probe.py
+      - name: Windows launcher setup and second launch
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call Start-Desktop.cmd --smoke --experiment contracts\examples\experiment.mock.json
+          if errorlevel 1 exit /b 1
+          call Start-Desktop.cmd --smoke --experiment contracts\examples\experiment.mock.json
+          if errorlevel 1 exit /b 1
+      - name: Install real Linux execution tools
+        if: runner.os == 'Linux'
+        timeout-minutes: 3
+        run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            printf '%s\n' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt
+          fi
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update -qq
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu qemu-user
+      - name: Real Linux desktop adapter, reports and cancellation
+        if: runner.os == 'Linux'
+        run: python -B scripts/check_desktop_real.py --output artifacts/desktop-real
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-${{ matrix.os }}-py${{ matrix.python }}-${{ github.sha }}
+          path: |
+            artifacts/desktop-real/
+            artifacts/desktop-launch.log
+          if-no-files-found: ignore

@@ -91,3 +91,7 @@ Windows PowerShell：
 检查覆盖配置、Schema、合成示例的算术与引用一致性，以及文档链接。真实执行模块的运行命令和范围见执行模块说明；ELF 分析、归因与全流程验收另行记录。已有宿主 GCC 时，可使用 `python scripts/check_benchmarks_native.py` 检查 C 样例；其 Windows 换行适配不影响 Linux 后端的严格字节比较。
 
 默认分支为 `main`，成员分支为 `yyd`、`sjs`。开发前同步主线，变更通过 PR 合并。赛事入口：[高校赛道](https://rv.cie.org.cn/direction?id=5)，材料与提交要求以官方通知为准。
+
+## 可选本地桌面入口
+
+本地桌面源码入口与依赖修复见 [桌面使用说明](README-Teacher.md)。桌面外壳复用原CLI和报告门控；实时记录重新核验，便携HTML明确标记历史快照。独立EXE、原生窗口和Windows/WSL实际验收状态单列，不替代既有证据与官方验收。
