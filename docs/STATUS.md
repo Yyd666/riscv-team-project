@@ -26,6 +26,24 @@ Ubuntu Python 3.10/3.12 各 151 项无跳过，Windows Python 3.10 为 91 项通
 历史原件保持原哈希，新批次不沿用旧标注。
 人员身份、来源独立性和官方验收限制不变，`acceptance_ready=false`。
 
+## 2026-11-28 EVAL-02 外部来源补充验证
+
+当前外部语料 `external-0.1.1`，固定入口与原 12 程序清单分离；3 个外部程序及其许可、适配 diff、oracle 和 9 组输入均按哈希登记。
+PR #42 审阅发现的 GitHub 隐藏文件缺失已修复，并新增实际上传后下载到新目录的完整校验；
+SipHash 恢复上游完整 8/16 字节输出函数体与返回类型，旧体积仅为历史，详见 [EVAL-02](EVAL-02.md)。
+
+实现 `d2b314c` 的 [外部 CI](https://github.com/Yyd666/riscv-team-project/actions/runs/46132332285) 在 Python 3.10/3.12 上通过：
+每批次 3 程序、9 配置、27 次用例、6 个 complete 比较、独立字节误差为零、R001/R002 12/12 核对通过；
+3 份 UI 生成。两份 GitHub ZIP 已下载，每份 417 个清单文件（含隐藏标记）逐项校验通过；归档和新批次绑定见报告。
+新增真实 RV64GC 18 组 8/16 字节接口对照属于回归，不增加独立样本分母。
+完整测试 Ubuntu Python 3.10/3.12 各 165 项无跳过；Windows Python 3.10 为 104 项通过、61 项环境跳过。
+
+来源家族重叠与共同适配过程限制保留。yyd 的原始 ELF 记录已整理为 `evaluation/external/reviews/yyd-elf-review.md`，覆盖 9 份 ELF 和 6 个比较，yyd 已于 2026-11-28 签字；sjs 独立技术复核已完成，先在无 yyd 数值表的环境封存 9 份 ELF、27 次重跑与 6 个比较，再进行对照。
+首次隔离运行 [46138925467](https://github.com/Yyd666/riscv-team-project/actions/runs/46138925467) 通过，173 个复核清单文件哈希已复验。
+原始与新 GNU 输出分别补齐路径/哈希，未分类字节均为 0。原表表头 D001 已由 yyd 补充确认（总/16/32 位及恒等式，原签字文件不改）；首次 SJS 分量采用不同基准（D002），保留原封存，按既定公式重算补充后六组结果一致，yyd 已接受。详见 [SJS 复核记录](../evaluation/external/reviews/sjs-review.md)。
+`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保持不变。
+yyd 原签字文件保持原哈希，SJS 已于 2026-11-28 明确确认复核记录，见 [确认记录](../evaluation/external/reviews/sjs-confirmation.md)；yyd 已补充确认 D001/D002，双方记录完成。个人身份和官方验收仍未验证，`acceptance_ready=false` 保留。PR #42 未合并。
+
 ## 2026-11-27 UI迭代
 
 UI-01新增`python -m optipilot view`只读结果界面，生成可离线打开的HTML，展示三档状态与体积、配置和比较切换、R001/R002图表、原始工具输出、证据绑定及拒判原因。真实sidecar调用现有load_attribution重新核对ELF/执行/分析证据；缺sidecar、合成数据、partial及unavailable分别标示。没有新增编译参数、HTTP服务或浏览器执行，实验JSON契约和指标定义不变。
@@ -56,7 +74,7 @@ RISC-V OptiPilot 面向 RV64GC，基础能力为程序校验、静态分析与�
 | M0 | PR #17/18 已合并且 main CI 通过；3 个登记程序的 CLI、报告、原始执行记录、独立 GNU 与跨环境 ELF 核对通过 |
 | M1 | PR #17/18 已合并；直接 ELF 校验、执行/分析时哈希绑定、6 个正例比较及 6 类真实负例逐类状态通过 |
 | M2 | 语料冻结、MIT 登记、12 程序/36 配置/108 用例正式批次、双人标注与裁决已完成；登记用例数值/oracle 复核见 CORPUS_AUDIT，技术最终报告见 REPORT-02；来源独立性证据、录屏和官方材料仍待完成 |
-| 可选 | UI-01只读结果界面已随 PR #40 合并 main；完整 Linux 复现及历史 GNU 复核首轮通过，PR #41 兼容性修订后待再审；FastAPI及在线API联调仍未实现，不阻塞离线查看 |
+| 可选 | UI-01只读结果界面已随 PR #40 合并 main；PR #41 已合并 main（3d63c07）；EVAL-02 修订机器验证与下载归档校验已通过，PR #42 的独立技术复核与证据补充已完成，SJS 已确认记录，yyd 已补充确认 D001/D002；FastAPI及在线API联调仍未实现，不阻塞离线查看 |
 
 2026-10-26 证据审计修正：此前记录的“12 程序独立评估完成”和 1.0 指标只来自生产者输出及内部恒等式，未独立核验 ELF，不能证明 M2 已完成。原始运行文件保留作诊断数据；原评估报告实际路径为 WSL2 `/home/yyd/work/optipilot-gold/artifacts/evaluation-report.md`，不作为最终验收报告。旧运行器缺失的版本、输入快照及执行时 ELF 绑定已通过复用正式执行模块补齐；合格语料冻结后的正式运行仍待完成。
 
@@ -237,3 +255,4 @@ WSL2 定向检查 `python -B -m unittest discover -s backend/tests -p test_revie
 正式批次、独立复现、双人复核和待补材料的统一入口见 [M2 证据索引](M2_EVIDENCE_INDEX.md)。
 
 M1 对齐填充仍未完成：当前实现仅在有独立对齐证据时才可扩展该子集；无此证据时 `known_padding_bytes=0`，不把 NOP 或未知字节直接判为填充。
+

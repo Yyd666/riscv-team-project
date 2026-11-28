@@ -21,6 +21,7 @@ from backend.app.pipeline import load_baseline, run_experiment
 from backend.app.reporting import load_result
 from scripts.evaluate_attribution import _corpus_issues
 from scripts.evaluation_registry import ProgramAssets, asset, digest, license_notice, prepare_program, read_registry
+from scripts.external_registry import load_external_registry
 
 IMPLEMENTATION_FILES = (
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "backend/app").rglob("*.py"))),
@@ -28,7 +29,8 @@ IMPLEMENTATION_FILES = (
       if path.is_file()),
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "optipilot").glob("*.py"))),
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "contracts").glob("*.schema.json"))),
-    "scripts/run_evaluation_corpus.py", "scripts/evaluation_registry.py", "scripts/evaluate_attribution.py",
+    "scripts/run_evaluation_corpus.py", "scripts/evaluation_registry.py", "scripts/external_registry.py",
+    "scripts/check_external_bundle.py", "scripts/evaluate_attribution.py",
     "scripts/check_execution_integration.py", "scripts/elf_reference.py", "scripts/render_evaluation_report.py",
     "config/baseline.json", "config/attribution-policy.json", "evaluation/corpus.json", "requirements-foundation.txt",
     "evaluation/LICENSE", "docs/CORPUS_LICENSE.md",
@@ -112,13 +114,54 @@ def implementation_snapshot(destination: Path) -> dict:
 
 
 def materialize_registry(root: Path, destination: Path, corpus: dict, programs: list[ProgramAssets],
-                         *, diagnostic: bool) -> dict:
+                         *, diagnostic: bool, external: dict | None = None) -> dict:
     destination.mkdir()
     (destination / "config").mkdir()
     (destination / "config/baseline.json").write_bytes(asset(root, "config/baseline.json").read_bytes())
-    notice = license_notice(root, corpus)
-    if notice is not None:
-        (destination / "LICENSE").write_bytes(notice)
+    if external:
+        license_root = destination / "licenses"
+        license_root.mkdir()
+        evidence_root = destination / "external"
+        evidence_root.mkdir()
+        records = {}
+        evidence = {}
+        for program, record in external.items():
+            directory = license_root / program
+            directory.mkdir()
+            (directory / "LICENSE").write_bytes(record["license_bytes"])
+            records[program] = {key: value for key, value in record.items() if key != "license_bytes"}
+            copied = {}
+            for kind, key in (("upstream", "upstream_file"), ("adaptation", "adaptation_file"),
+                              ("oracle", "oracle_file")):
+                source = asset(root, record[key])
+                target = evidence_root / kind / program / source.name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source.read_bytes())
+                if digest(target.read_bytes()) != record[key.replace("_file", "_sha256")]:
+                    raise ValueError(f"External evidence copy hash mismatch: {program}/{kind}")
+                copied[kind] = {"path": target.relative_to(destination).as_posix(),
+                                "source": record[key],
+                                "sha256": record[key.replace("_file", "_sha256")]}
+            (evidence_root / "licenses" / program).mkdir(parents=True)
+            license_copy = evidence_root / "licenses" / program / "LICENSE"
+            license_copy.write_bytes(record["license_bytes"])
+            if digest(license_copy.read_bytes()) != record["license_sha256"]:
+                raise ValueError(f"External evidence copy hash mismatch: {program}/license")
+            copied["license"] = {"path": license_copy.relative_to(destination).as_posix(),
+                                 "source": record["license_file"],
+                                 "sha256": record["license_sha256"]}
+            copied["compiled_source"] = {"path": f"benchmarks/{program}/main.c",
+                                         "source": record["source_file"],
+                                         "sha256": record["source_sha256"]}
+            evidence[program] = copied
+        atomic_json(destination / "LICENSES.json", records)
+        atomic_json(evidence_root / "MANIFEST.json", {
+            "schema_version": "0.1.0", "programs": evidence,
+            "scope": "Copied EVAL-02 upstream originals, adaptation diffs, oracles and licenses; source paths are repository-relative provenance, copied bytes are the evidence."})
+    else:
+        notice = license_notice(root, corpus)
+        if notice is not None:
+            (destination / "LICENSE").write_bytes(notice)
     manifest = {"schema_version": "0.1.0", "corpus_version": (
         ("diagnostic-evaluation-" if diagnostic else "evaluation-") + corpus["corpus_version"]), "benchmarks": []}
     for program in programs:
@@ -141,8 +184,18 @@ def materialize_registry(root: Path, destination: Path, corpus: dict, programs: 
 
 
 def run_batch(root: Path, corpus_path: Path, output_root: Path, *, diagnostic=False,
-              selected: tuple[str, ...] = ()) -> tuple[Path, int]:
+              selected: tuple[str, ...] = (), mode: str = "frozen") -> tuple[Path, int]:
     root = root.resolve(strict=True)
+    if mode == "external":
+        if diagnostic or selected:
+            raise ValueError("External mode executes the complete frozen external registry")
+        corpus, raw, programs, licenses = load_external_registry(root, corpus_path)
+        issues = []
+        with evaluation_slot(output_root.resolve()):
+            return _execute_batch(root, corpus, raw, corpus["entries"], programs, output_root,
+                                  issues=issues, diagnostic=False, external=licenses)
+    if mode != "frozen":
+        raise ValueError("Unsupported evaluation mode")
     corpus, raw = read_registry(root, corpus_path)
     issues = _corpus_issues(corpus, root=root)
     if issues and not diagnostic:
@@ -156,15 +209,18 @@ def run_batch(root: Path, corpus_path: Path, output_root: Path, *, diagnostic=Fa
     # Seal all input bytes before creating output or invoking any compiler.
     programs = [prepare_program(root, entry, diagnostic=diagnostic) for entry in entries]
     with evaluation_slot(output_root.resolve()):
-        return _execute_batch(root, corpus, raw, entries, programs, output_root, issues=issues, diagnostic=diagnostic)
+        return _execute_batch(root, corpus, raw, entries, programs, output_root, issues=issues,
+                              diagnostic=diagnostic)
 
 
-def _execute_batch(root, corpus, raw, entries, programs, output_root, *, issues, diagnostic):
+def _execute_batch(root, corpus, raw, entries, programs, output_root, *, issues, diagnostic,
+                   external=None):
     batch = output_root.resolve() / ("evaluation-" + uuid.uuid4().hex)
     batch.mkdir(parents=True, exist_ok=False)
     summary = {"schema_version": "0.1.0", "is_mock": False, "batch_id": batch.name,
                "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-               "mode": "diagnostic" if diagnostic else "formal", "corpus_status": corpus.get("status"),
+               "mode": "external" if external else ("diagnostic" if diagnostic else "formal"),
+               "external": bool(external), "corpus_status": corpus.get("status"),
                "corpus_sha256": digest(raw), "corpus_issues": issues,
                "requested_programs": [entry["program_id"] for entry in entries],
                "unattempted_programs": [entry["program_id"] for entry in entries],
@@ -178,7 +234,8 @@ def _execute_batch(root, corpus, raw, entries, programs, output_root, *, issues,
         implementation = implementation_snapshot(batch / "implementation")
         atomic_json(batch / "implementation.json", implementation)
         repository = batch / "registry-repository"
-        materialize_registry(root, repository, corpus, programs, diagnostic=diagnostic)
+        materialize_registry(root, repository, corpus, programs, diagnostic=diagnostic,
+                             external=external)
         manifest_sha = digest((repository / "benchmarks/manifest.json").read_bytes())
         for program in programs:
             summary["active_program"] = program.program_id
@@ -193,7 +250,8 @@ def _execute_batch(root, corpus, raw, entries, programs, output_root, *, issues,
             (result_path.parent / "evaluation-corpus.json").write_bytes(raw)
             atomic_json(result_path.parent / "evaluation-implementation.json", implementation)
             atomic_json(result_path.parent / "evaluation.json", {
-                "mode": summary["mode"], "batch_id": batch.name, "corpus_sha256": digest(raw),
+                "mode": summary["mode"], "external": summary["external"],
+                "batch_id": batch.name, "corpus_sha256": digest(raw),
                 "case_binding_origin": program.case_binding_origin, "manifest_sha256": manifest_sha,
                 "implementation_sha256": digest((batch / "implementation.json").read_bytes()),
             })
@@ -228,10 +286,12 @@ def main(argv=None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--diagnostic", action="store_true", help="Run draft registry without claiming formal evaluation")
     parser.add_argument("--program", action="append", default=[], help="Registered ID; subset selection is diagnostic only")
+    parser.add_argument("--mode", choices=("frozen", "external"), default="frozen",
+                        help="frozen: the original 12-program registry; external: EVAL-02 fixed external registry")
     args = parser.parse_args(argv)
     try:
         path, code = run_batch(ROOT, args.corpus, args.output, diagnostic=args.diagnostic,
-                               selected=tuple(args.program))
+                               selected=tuple(args.program), mode=args.mode)
     except CorpusNotReady as error:
         print(f"NOT READY: {error}", file=sys.stderr)
         return 3

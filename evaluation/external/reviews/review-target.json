@@ -1,0 +1,20 @@
+{
+  "schema_version": "0.1.0",
+  "pre_peer_review_commit": "d48f8300c3ba4e97606826f49e79058a201868ca",
+  "producer_commit": "d2b314ca486d392fe7c53174af25a9bad40b7357",
+  "artifact_run_id": 46132332285,
+  "artifact_id": 15258138418,
+  "artifact_name": "eval-02-external-py3.12-d2b314ca486d392fe7c53174af25a9bad40b7357",
+  "artifact_zip_sha256": "581d864ddcbe434b1e73f8f08551b90f9a9925c6eebd694113aef82278dc92f0",
+  "bundle_manifest_sha256": "5c84f04dd1b403f69b44d96c3bb1fda28bee2df47f52ed25d79d80d94d0c4dd9",
+  "bundle_files": 417,
+  "batch_id": "evaluation-96add3de45344eb98bcec357f0aa5bbb",
+  "batch_sha256": "51ed3348d88f24db54ca476980929b3ddbacf72d24b652fc512f434f09b93d32",
+  "corpus_sha256": "e8951928f15db0de31629ef9e6e2c95e67ba9e8e78b01ea600f1a38c4371a1b7",
+  "peer_record_commit": "84778320da5c66d065047b946a461edfa4e5f74d",
+  "peer_record_sha256": "9a547a2be203d876c9cceb316a55379303b0c63588cfdc32d1fbdad3c30f3731",
+  "scope": "Original archived ELFs only. The independent stage uses a commit preceding the peer record and never reads its values.",
+  "sjs_sealed_run_id": 46138925467,
+  "sjs_review_sha256": "6ec3f7bacfbd07a16c4c0db6d3b24e08481e3dc088c14d9175492bc5e7ffeb8a",
+  "sjs_seal_sha256": "27f17099abfcebe4902e133a1174f4af786d53691d76ac2abc95364accd1e6ed"
+}

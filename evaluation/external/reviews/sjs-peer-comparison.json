@@ -1,0 +1,359 @@
+{
+  "schema_version": "0.1.0",
+  "batch_id": "evaluation-96add3de45344eb98bcec357f0aa5bbb",
+  "peer_read_started_at": "2026-11-28T11:19:56.879614+00:00",
+  "sjs_review_sha256": "6ec3f7bacfbd07a16c4c0db6d3b24e08481e3dc088c14d9175492bc5e7ffeb8a",
+  "sjs_seal_sha256": "27f17099abfcebe4902e133a1174f4af786d53691d76ac2abc95364accd1e6ed",
+  "peer_record_sha256": "9a547a2be203d876c9cceb316a55379303b0c63588cfdc32d1fbdad3c30f3731",
+  "sjs_sealed_at": "2026-11-28T11:15:17.381212+00:00",
+  "numeric_disagreements": [],
+  "profiles": [
+    {
+      "program_id": "base58",
+      "profile": "O0",
+      "total_instructions": 214,
+      "instructions_16": 77,
+      "instructions_32": 137,
+      "unclassified_bytes": 0,
+      "numeric_comparison": "see_disagreements"
+    },
+    {
+      "program_id": "base58",
+      "profile": "O2",
+      "total_instructions": 147,
+      "instructions_16": 81,
+      "instructions_32": 66,
+      "unclassified_bytes": 0,
+      "numeric_comparison": "see_disagreements"
+    },
+    {
+      "program_id": "base58",
+      "profile": "Os",
+      "total_instructions": 126,
+      "instructions_16": 74,
+      "instructions_32": 52,
+      "unclassified_bytes": 0,
+      "numeric_comparison": "see_disagreements"
+    },
+    {
+      "program_id": "crc32",
+      "profile": "O0",
+      "total_instructions": 48,
+      "instructions_16": 22,
+      "instructions_32": 26,
+      "unclassified_bytes": 0,
+      "numeric_comparison": "see_disagreements"
+    },
+    {
+      "program_id": "crc32",
+      "profile": "O2",
+      "total_instructions": 21,
+      "instructions_16": 14,
+      "instructions_32": 7,
+      "unclassified_bytes": 0,
+      "numeric_comparison": "see_disagreements"
+    },
+    {
+      "program_id": "crc32",
+      "profile": "Os",
+      "total_instructions": 20,
+      "instructions_16": 13,
+      "instructions_32": 7,
+      "unclassified_bytes": 0,
+      "numeric_comparison": "see_disagreements"
+    },
+    {
+      "program_id": "siphash",
+      "profile": "O0",
+      "total_instructions": 722,
+      "instructions_16": 257,
+      "instructions_32": 465,
+      "unclassified_bytes": 0,
+      "numeric_comparison": "see_disagreements"
+    },
+    {
+      "program_id": "siphash",
+      "profile": "O2",
+      "total_instructions": 342,
+      "instructions_16": 122,
+      "instructions_32": 220,
+      "unclassified_bytes": 0,
+      "numeric_comparison": "see_disagreements"
+    },
+    {
+      "program_id": "siphash",
+      "profile": "Os",
+      "total_instructions": 366,
+      "instructions_16": 147,
+      "instructions_32": 219,
+      "unclassified_bytes": 0,
+      "numeric_comparison": "see_disagreements"
+    }
+  ],
+  "comparisons": [
+    {
+      "program_id": "base58",
+      "candidate_profile": "O0",
+      "status": "complete",
+      "byte_error": 0,
+      "r001": "verified",
+      "r002": "verified",
+      "original_attribution": "evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/attribution/O2-O0/attribution.json",
+      "original_attribution_sha256": "770ebc359b9ccccde10d1df00f3da80ac6299f9307b777bbe173de2d1221e72b",
+      "policy_deltas_from_sealed_counts": {
+        "program_id": "base58",
+        "candidate_profile": "O0",
+        "delta_text_bytes": 616,
+        "delta_kernel_bytes": 276,
+        "quantity_component_bytes": 268,
+        "width_component_bytes": 8,
+        "outside_kernel_delta_bytes": 340,
+        "r001": "verified",
+        "r002": "verified"
+      }
+    },
+    {
+      "program_id": "base58",
+      "candidate_profile": "Os",
+      "status": "complete",
+      "byte_error": 0,
+      "r001": "verified",
+      "r002": "verified",
+      "original_attribution": "evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/attribution/O2-Os/attribution.json",
+      "original_attribution_sha256": "47e0b7c7a63f960ca09e81fd3210f38bbabb173df0ecb484331640e897796e01",
+      "policy_deltas_from_sealed_counts": {
+        "program_id": "base58",
+        "candidate_profile": "Os",
+        "delta_text_bytes": -96,
+        "delta_kernel_bytes": -70,
+        "quantity_component_bytes": -84,
+        "width_component_bytes": 14,
+        "outside_kernel_delta_bytes": -26,
+        "r001": "verified",
+        "r002": "verified"
+      }
+    },
+    {
+      "program_id": "crc32",
+      "candidate_profile": "O0",
+      "status": "complete",
+      "byte_error": 0,
+      "r001": "verified",
+      "r002": "verified",
+      "original_attribution": "evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/attribution/O2-O0/attribution.json",
+      "original_attribution_sha256": "2e4f758015d998e7ae62f57d43ad68a7993856990fc83e7fa61d8d99ecf4bb71",
+      "policy_deltas_from_sealed_counts": {
+        "program_id": "crc32",
+        "candidate_profile": "O0",
+        "delta_text_bytes": 142,
+        "delta_kernel_bytes": 92,
+        "quantity_component_bytes": 108,
+        "width_component_bytes": -16,
+        "outside_kernel_delta_bytes": 50,
+        "r001": "verified",
+        "r002": "verified"
+      }
+    },
+    {
+      "program_id": "crc32",
+      "candidate_profile": "Os",
+      "status": "complete",
+      "byte_error": 0,
+      "r001": "verified",
+      "r002": "verified",
+      "original_attribution": "evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/attribution/O2-Os/attribution.json",
+      "original_attribution_sha256": "aa25d3b74d342c01f27de9da75098583072593032682207d06aa8122dbd6cd25",
+      "policy_deltas_from_sealed_counts": {
+        "program_id": "crc32",
+        "candidate_profile": "Os",
+        "delta_text_bytes": -16,
+        "delta_kernel_bytes": -2,
+        "quantity_component_bytes": -4,
+        "width_component_bytes": 2,
+        "outside_kernel_delta_bytes": -14,
+        "r001": "verified",
+        "r002": "verified"
+      }
+    },
+    {
+      "program_id": "siphash",
+      "candidate_profile": "O0",
+      "status": "complete",
+      "byte_error": 0,
+      "r001": "verified",
+      "r002": "verified",
+      "original_attribution": "evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/attribution/O2-O0/attribution.json",
+      "original_attribution_sha256": "25c3309fc9b5b45fa39e1e6f8dde7a20ed308957d345396d983f119cd36af0f9",
+      "policy_deltas_from_sealed_counts": {
+        "program_id": "siphash",
+        "candidate_profile": "O0",
+        "delta_text_bytes": 1650,
+        "delta_kernel_bytes": 1250,
+        "quantity_component_bytes": 1520,
+        "width_component_bytes": -270,
+        "outside_kernel_delta_bytes": 400,
+        "r001": "verified",
+        "r002": "verified"
+      }
+    },
+    {
+      "program_id": "siphash",
+      "candidate_profile": "Os",
+      "status": "complete",
+      "byte_error": 0,
+      "r001": "verified",
+      "r002": "verified",
+      "original_attribution": "evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/attribution/O2-Os/attribution.json",
+      "original_attribution_sha256": "f4935580b0340ef928e1967336ff04a542c82cf3ed899ba2383a4b1b557d5470",
+      "policy_deltas_from_sealed_counts": {
+        "program_id": "siphash",
+        "candidate_profile": "Os",
+        "delta_text_bytes": 40,
+        "delta_kernel_bytes": 46,
+        "quantity_component_bytes": 96,
+        "width_component_bytes": -50,
+        "outside_kernel_delta_bytes": -6,
+        "r001": "verified",
+        "r002": "verified"
+      }
+    }
+  ],
+  "sealed_convention_differences": [
+    {
+      "item": [
+        "base58",
+        "O0"
+      ],
+      "field": "quantity_component_bytes",
+      "original_sealed_value": 134,
+      "published_policy_value": 268
+    },
+    {
+      "item": [
+        "base58",
+        "O0"
+      ],
+      "field": "width_component_bytes",
+      "original_sealed_value": 142,
+      "published_policy_value": 8
+    },
+    {
+      "item": [
+        "base58",
+        "Os"
+      ],
+      "field": "quantity_component_bytes",
+      "original_sealed_value": -42,
+      "published_policy_value": -84
+    },
+    {
+      "item": [
+        "base58",
+        "Os"
+      ],
+      "field": "width_component_bytes",
+      "original_sealed_value": -28,
+      "published_policy_value": 14
+    },
+    {
+      "item": [
+        "crc32",
+        "O0"
+      ],
+      "field": "quantity_component_bytes",
+      "original_sealed_value": 54,
+      "published_policy_value": 108
+    },
+    {
+      "item": [
+        "crc32",
+        "O0"
+      ],
+      "field": "width_component_bytes",
+      "original_sealed_value": 38,
+      "published_policy_value": -16
+    },
+    {
+      "item": [
+        "crc32",
+        "Os"
+      ],
+      "field": "quantity_component_bytes",
+      "original_sealed_value": -2,
+      "published_policy_value": -4
+    },
+    {
+      "item": [
+        "crc32",
+        "Os"
+      ],
+      "field": "width_component_bytes",
+      "original_sealed_value": 0,
+      "published_policy_value": 2
+    },
+    {
+      "item": [
+        "siphash",
+        "O0"
+      ],
+      "field": "quantity_component_bytes",
+      "original_sealed_value": 760,
+      "published_policy_value": 1520
+    },
+    {
+      "item": [
+        "siphash",
+        "O0"
+      ],
+      "field": "width_component_bytes",
+      "original_sealed_value": 490,
+      "published_policy_value": -270
+    },
+    {
+      "item": [
+        "siphash",
+        "Os"
+      ],
+      "field": "quantity_component_bytes",
+      "original_sealed_value": 48,
+      "published_policy_value": 96
+    },
+    {
+      "item": [
+        "siphash",
+        "Os"
+      ],
+      "field": "width_component_bytes",
+      "original_sealed_value": -2,
+      "published_policy_value": -50
+    }
+  ],
+  "policy_reconciliation": {
+    "formula": "delta_C = 4*delta_N - 2*delta_N16 + delta_U",
+    "source": "docs/ATTRIBUTION_DESIGN.md:18-28 at pre-peer commit d48f830",
+    "note": "The initial seal used the equivalent 2*delta_N+2*delta_N32 identity. Its counts and bytes are unchanged; its named R001 components are not the published convention. This post-seal supplement derives the published terms from sealed counts; it does not rewrite the seal."
+  },
+  "documentation_issues": [
+    {
+      "id": "D001",
+      "affected_profiles": 9,
+      "original_header": "32/16 指令",
+      "observed_semantics": "total instructions / 16-bit instructions",
+      "supplement": "16-bit and 32-bit counts are listed separately; original signed record is unchanged",
+      "peer_acknowledgement": "pending"
+    },
+    {
+      "id": "D002",
+      "affected_comparisons": 6,
+      "issue": "Initial SJS sealed components used a different byte-accounting convention",
+      "resolution": "Published 4*delta_N/-2*delta_N16 terms derived transparently from unchanged sealed counts",
+      "original_seal_preserved": true
+    }
+  ],
+  "technical_review": "completed",
+  "human_signoff_sjs": "not_asserted",
+  "external_human_review": "not_assessed",
+  "human_identity_verified": false,
+  "official_upload_verified": false,
+  "acceptance_ready": false
+}

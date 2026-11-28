@@ -1,0 +1,158 @@
+{
+  "schema_version": "0.1.0",
+  "corpus_version": "external-0.1.1",
+  "status": "frozen",
+  "description": "EVAL-02 supplementary external-source corpus. Three upstream C computational functions adapted only for the registered stdin/stdout harness; not a replacement for the frozen 12-program corpus and not an acceptance claim.",
+  "entries": [
+    {
+      "program_id": "base58",
+      "family": "encoding",
+      "split": "external",
+      "source": "evaluation/external/programs/base58/main.c",
+      "provenance": "upstream:bitcoin/libbase58@b1dd03fa8d1be4be076bb6152325c6b5cf64f678",
+      "source_origin": "external_upstream",
+      "license": "MIT",
+      "upstream": {
+        "project": "bitcoin/libbase58",
+        "url": "https://github.com/bitcoin/libbase58",
+        "commit": "b1dd03fa8d1be4be076bb6152325c6b5cf64f678",
+        "path": "base58.c",
+        "file": "evaluation/external/upstream/libbase58/base58.c",
+        "license_file": "evaluation/external/licenses/libbase58-COPYING",
+        "adaptation_file": "evaluation/external/adaptation/base58.diff",
+        "file_sha256": "32df54c79fbc0d49ad998efef5bbf55fa0d236c615af097d4554fb4b50e3ec54",
+        "license_sha256": "068dca9be3cdc0fe42ffefc34dfe5a1b3e5f2f94413707a709bf405f810345ee",
+        "adaptation_sha256": "9493531cb86b2a49b35f6cc94cc5d6d788c0f3bbfda5e36e27ec7ce5debbc156"
+      },
+      "oracle": {
+        "file": "evaluation/external/oracles/base58_ref.py",
+        "method": "independent_python_base58_encoder",
+        "sha256": "1a6e8a6bd42f26fc737bf90922c95dbe50243aad86aa37ad1bf74567c9c57d5d"
+      },
+      "cases": [
+        {
+          "case_id": "normal",
+          "stdin": "evaluation/external/programs/base58/cases/normal.in",
+          "expected_stdout": "evaluation/external/programs/base58/cases/normal.out",
+          "stdin_sha256": "b76940eda87d52467fe62b54154334ede3f905238425f79c3e5bff5b4eb97cb1",
+          "expected_stdout_sha256": "d16308bfb4dbe3753abcf156f275bb570b3d8e714e6022f71dbdb0cc9514c012"
+        },
+        {
+          "case_id": "boundary",
+          "stdin": "evaluation/external/programs/base58/cases/boundary.in",
+          "expected_stdout": "evaluation/external/programs/base58/cases/boundary.out",
+          "stdin_sha256": "4306c5fd350ce4761db4234e31a497be96137e0bad8e0a6ea952246eec6fba50",
+          "expected_stdout_sha256": "c1c2bb9fee8bd8b7dc45b4d19a76f2f1a6c7360d1479daf0a3193e30fba8facb"
+        },
+        {
+          "case_id": "special",
+          "stdin": "evaluation/external/programs/base58/cases/special.in",
+          "expected_stdout": "evaluation/external/programs/base58/cases/special.out",
+          "stdin_sha256": "5d90ef7fc0d040fd56a1e48697cfa99e0dfaf4fd803aefefc3b5053ec1d36aea",
+          "expected_stdout_sha256": "49ca5d81054fdd20572294b9350b605d05e0df91da09a46fb8bde7fd6c1c172d"
+        }
+      ],
+      "source_sha256": "ef97e4c795081e62cde8fb4002dda4dd08330cea157001821d5ee18d4804a4b7"
+    },
+    {
+      "program_id": "crc32",
+      "family": "checksum",
+      "split": "external",
+      "source": "evaluation/external/programs/crc32/main.c",
+      "provenance": "upstream:lammertb/libcrc@7719e2112a9a960b1bba130d02bebdf58e8701f1",
+      "source_origin": "external_upstream",
+      "license": "MIT",
+      "upstream": {
+        "project": "lammertb/libcrc",
+        "url": "https://github.com/lammertb/libcrc",
+        "commit": "7719e2112a9a960b1bba130d02bebdf58e8701f1",
+        "path": "src/crc32.c",
+        "file": "evaluation/external/upstream/libcrc/crc32.c",
+        "license_file": "evaluation/external/licenses/libcrc-LICENSE",
+        "adaptation_file": "evaluation/external/adaptation/crc32.diff",
+        "file_sha256": "715fa670a90119ed802092197dc23879d6ac5098f4a91f213e41c442bd9c6a8a",
+        "license_sha256": "c0dc875319dab4338ff74e7b02b36541650a7cc0f2a1fd6ec51f90ea958e4d9a",
+        "adaptation_sha256": "167243366bf98e2ce29aea946e91efd8696825365e642fb9bda673328aa5d97f"
+      },
+      "oracle": {
+        "file": "evaluation/external/oracles/crc32_ref.py",
+        "method": "independent_python_bitwise_crc32",
+        "sha256": "2c56de96c2b7cf36318dfb2ec0b10b0479003977ceee6b57ec0da7fb5aba9737"
+      },
+      "cases": [
+        {
+          "case_id": "normal",
+          "stdin": "evaluation/external/programs/crc32/cases/normal.in",
+          "expected_stdout": "evaluation/external/programs/crc32/cases/normal.out",
+          "stdin_sha256": "b76940eda87d52467fe62b54154334ede3f905238425f79c3e5bff5b4eb97cb1",
+          "expected_stdout_sha256": "179540d65d70f4782e60920d02ae47ef76edd45fa35b10003b489427b4e0a15a"
+        },
+        {
+          "case_id": "boundary",
+          "stdin": "evaluation/external/programs/crc32/cases/boundary.in",
+          "expected_stdout": "evaluation/external/programs/crc32/cases/boundary.out",
+          "stdin_sha256": "4306c5fd350ce4761db4234e31a497be96137e0bad8e0a6ea952246eec6fba50",
+          "expected_stdout_sha256": "e448d9e1d498b6c9857bf93f42ead0db14f7dee3275eb6069cc4494ddb0e33bb"
+        },
+        {
+          "case_id": "special",
+          "stdin": "evaluation/external/programs/crc32/cases/special.in",
+          "expected_stdout": "evaluation/external/programs/crc32/cases/special.out",
+          "stdin_sha256": "74d01a0c051c963d9a9b8ab9dbeab1723f0ad8534ea9fa6a942f358d7fa011b4",
+          "expected_stdout_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        }
+      ],
+      "source_sha256": "cf102ed54be926807148621352af47dda42d1f18b1ffdc138d5b970d230dac75"
+    },
+    {
+      "program_id": "siphash",
+      "family": "keyed_hash",
+      "split": "external",
+      "source": "evaluation/external/programs/siphash/main.c",
+      "provenance": "upstream:veorq/SipHash@32d067603b93b47828700880649198e0bfbbcffa",
+      "source_origin": "external_upstream",
+      "license": "CC0-1.0",
+      "upstream": {
+        "project": "veorq/SipHash",
+        "url": "https://github.com/veorq/SipHash",
+        "commit": "32d067603b93b47828700880649198e0bfbbcffa",
+        "path": "siphash.c",
+        "file": "evaluation/external/upstream/siphash/siphash.c",
+        "license_file": "evaluation/external/licenses/siphash-LICENSE_CC0",
+        "adaptation_file": "evaluation/external/adaptation/siphash.diff",
+        "file_sha256": "94b6c1f3a24072a8a5afc4fea7fb9e95c5fc2e99657b6b712d991029ffdaa88c",
+        "license_sha256": "5537d4d10b76b81b6e8dfd8b644480a4b1efa332fbb0cdb61126c5be781ef7b4",
+        "adaptation_sha256": "4aa01e8b9018b392e271ebe5346563e517d83ad7a401390e171d7ae67f428ba4"
+      },
+      "oracle": {
+        "file": "evaluation/external/oracles/siphash_ref.py",
+        "method": "independent_python_siphash24",
+        "sha256": "bbc3caac4eaa73781582024d94cd353d22962bbd8be13bf895b5c30968872e4d"
+      },
+      "cases": [
+        {
+          "case_id": "normal",
+          "stdin": "evaluation/external/programs/siphash/cases/normal.in",
+          "expected_stdout": "evaluation/external/programs/siphash/cases/normal.out",
+          "stdin_sha256": "b76940eda87d52467fe62b54154334ede3f905238425f79c3e5bff5b4eb97cb1",
+          "expected_stdout_sha256": "b6790f8ed6af4202151b6b8bc71a21fbd7d0b2c36de69d68fa3610c8137528b1"
+        },
+        {
+          "case_id": "boundary",
+          "stdin": "evaluation/external/programs/siphash/cases/boundary.in",
+          "expected_stdout": "evaluation/external/programs/siphash/cases/boundary.out",
+          "stdin_sha256": "4306c5fd350ce4761db4234e31a497be96137e0bad8e0a6ea952246eec6fba50",
+          "expected_stdout_sha256": "ce7fced91215e68d0aae29c0b6bac3426d1bfe487074a6c50f8db49c52ba7d6c"
+        },
+        {
+          "case_id": "special",
+          "stdin": "evaluation/external/programs/siphash/cases/special.in",
+          "expected_stdout": "evaluation/external/programs/siphash/cases/special.out",
+          "stdin_sha256": "74d01a0c051c963d9a9b8ab9dbeab1723f0ad8534ea9fa6a942f358d7fa011b4",
+          "expected_stdout_sha256": "149f060018b92a1e09961682f3fb32b77da291024791f519e900c905d10ee60f"
+        }
+      ],
+      "source_sha256": "b57549d9000be232432008a89f8f7647866dd0d94dc4b15995dec94fcf831dd7"
+    }
+  ]
+}

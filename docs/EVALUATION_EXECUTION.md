@@ -66,6 +66,20 @@ python -B scripts/check_execution_integration.py \
 
 该检查核对原始流、执行状态、固定基线、登记源码/用例和独立 GNU ELF 指标。`evaluate_attribution.py` 仍单列独立字节误差、缺失分母和正式评估资格；报告展示正式资格不成立的具体原因。
 
+## 外部登记模式（EVAL-02）
+
+`evaluation/external/corpus.json` 是单独版本化的外部清单（`external-0.1.0`），不能替换 `evaluation/corpus.json`。运行器新增显式外部模式：
+
+```sh
+python -B scripts/run_evaluation_corpus.py --mode external \
+  --corpus evaluation/external/corpus.json --output artifacts/external-evaluation
+python -B scripts/verify_external_evaluation.py --output artifacts/external-evaluation
+```
+
+外部模式只接受固定清单路径和 `evaluation/external/programs/<id>/main.c`、同目录 `cases/`、`upstream/`、`licenses/`、`adaptation/`、`oracles/` 布局；源码、上游原件、许可证、适配 diff、oracle 和 3 组用例均在编译前哈希。它拒绝 `--diagnostic`、`--program` 子集和任意源码，不调用 12 程序的 `validate_reviews` 或 `_corpus_ids`；原 `evaluation/corpus.json` 模式的路径、哈希、12 程序冻结和标注限制保持不变。
+
+外部批次仍使用真实 `run_experiment`、RV64GC/LP64D、静态链接、O0/O2/Os、受限进程组、原始编译/QEMU/GNU 输出和归因 sidecar。`verify_external_evaluation.py` 生成独立的 `external-summary.json`、`external-report.md`、3 份 UI、`external-verification.json` 和 `bundle-sha256.json`；要求 3 程序、9 配置、27 用例、6 比较、12 项 R001/R002 全部独立核对，verified 的字节差额必须为零。外部来源、许可证和适配差异见 [external README](../evaluation/external/README.md)，人工复核边界见 [EVAL-02 复核表](EVAL-02-REVIEW.md)。
+
 ## 独立 Ubuntu 复现
 
 工作流 `M2 formal reproduction` 使用全新 Ubuntu 24.04 runner 和已提交的实现执行完整正式语料，不使用 `--diagnostic`。修改该工作流的 PR 自动运行；主线合并后也可从 Actions 手动选择提交运行。它与常规执行 CI 中的三个程序诊断检查分别记录。

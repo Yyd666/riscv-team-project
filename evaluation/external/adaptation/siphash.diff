@@ -1,0 +1,119 @@
+--- upstream/siphash/siphash.c
++++ programs/siphash/main.c
+@@ -1,32 +1,26 @@
+ /*
+-   SipHash reference C implementation
+-
+-   Copyright (c) 2012-2022 Jean-Philippe Aumasson
+-   <jeanphilippe.aumasson@gmail.com>
+-   Copyright (c) 2012-2014 Daniel J. Bernstein <djb@cr.yp.to>
+-
+-   To the extent possible under law, the author(s) have dedicated all copyright
+-   and related and neighboring rights to this software to the public domain
+-   worldwide. This software is distributed without any warranty.
+-
+-   You should have received a copy of the CC0 Public Domain Dedication along
+-   with
+-   this software. If not, see
+-   <http://creativecommons.org/publicdomain/zero/1.0/>.
++ * EVAL-02 external program: SipHash-2-4 reference implementation.
++ *
++ * Upstream: https://github.com/veorq/SipHash
++ * Commit:   32d067603b93b47828700880649198e0bfbbcffa
++ * File:     siphash.c
++ * License:  CC0 1.0 (Copyright (c) 2012-2022 Jean-Philippe Aumasson,
++ *           2012-2014 Daniel J. Bernstein), see
++ *           evaluation/external/licenses/siphash-LICENSE_CC0
++ *
++ * Adaptation: `siphash` is renamed `kernel` with
++ * __attribute__((noinline)); the key is fixed to bytes 00..0f and a
++ * stdin/stdout `main` wrapper is added. The SipHash rounds and message
++ * processing, including both 8-byte and 16-byte output branches, are unchanged.
+  */
+-
+-#include "siphash.h"
+ #include <assert.h>
++#include <inttypes.h>
+ #include <stddef.h>
+ #include <stdint.h>
++#include <stdio.h>
+ 
+-/* default: SipHash-2-4 */
+-#ifndef cROUNDS
+ #define cROUNDS 2
+-#endif
+-#ifndef dROUNDS
+ #define dROUNDS 4
+-#endif
+ 
+ #define ROTL(x, b) (uint64_t)(((x) << (b)) | ((x) >> (64 - (b))))
+ 
+@@ -64,29 +58,11 @@
+         v2 = ROTL(v2, 32);                                                     \
+     } while (0)
+ 
+-#ifdef DEBUG_SIPHASH
+-#include <stdio.h>
++/* TRACE is disabled in the registered non-debug baseline. */
++#define TRACE
+ 
+-#define TRACE                                                                  \
+-    do {                                                                       \
+-        printf("(%3zu) v0 %016" PRIx64 "\n", inlen, v0);                       \
+-        printf("(%3zu) v1 %016" PRIx64 "\n", inlen, v1);                       \
+-        printf("(%3zu) v2 %016" PRIx64 "\n", inlen, v2);                       \
+-        printf("(%3zu) v3 %016" PRIx64 "\n", inlen, v3);                       \
+-    } while (0)
+-#else
+-#define TRACE
+-#endif
+-
+-/*
+-    Computes a SipHash value
+-    *in: pointer to input data (read-only)
+-    inlen: input data length in bytes (any size_t value)
+-    *k: pointer to the key data (read-only), must be 16 bytes 
+-    *out: pointer to output data (write-only), outlen bytes must be allocated
+-    outlen: length of the output in bytes, must be 8 or 16
+-*/
+-int siphash(const void *in, const size_t inlen, const void *k, uint8_t *out,
++__attribute__((noinline))
++int kernel(const void *in, const size_t inlen, const void *k, uint8_t *out,
+             const size_t outlen) {
+ 
+     const unsigned char *ni = (const unsigned char *)in;
+@@ -183,3 +159,34 @@
+ 
+     return 0;
+ }
++
++
++int main(void)
++{
++    unsigned int count;
++    uint32_t values[64] = {0};
++    static const uint8_t key[16] = {
++        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
++        0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f
++    };
++    uint8_t digest[8];
++
++    if (scanf("%u", &count) != 1 || count > 64) {
++        return 2;
++    }
++    for (unsigned int i = 0; i < count; ++i) {
++        if (scanf("%" SCNu32, &values[i]) != 1) {
++            return 2;
++        }
++    }
++
++    if (kernel(values, (size_t)count * sizeof(values[0]), key,
++               digest, sizeof(digest)) != 0) {
++        return 3;
++    }
++    for (unsigned int i = 0; i < sizeof(digest); ++i) {
++        printf("%02x", (unsigned)digest[i]);
++    }
++    printf("\n");
++    return 0;
++}
