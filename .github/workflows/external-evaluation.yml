@@ -41,6 +41,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   external:
@@ -98,7 +99,9 @@ jobs:
         if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.upload.outcome == 'success' }}
         uses: actions/download-artifact@v4
         with:
-          name: eval-02-external-py${{ matrix.python }}-${{ github.event.pull_request.head.sha || github.sha }}
+          artifact-ids: ${{ steps.upload.outputs.artifact-id }}
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
           path: artifacts/downloaded-external
       - name: Verify the downloaded evidence, including hidden execution markers
         if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.upload.outcome == 'success' }}

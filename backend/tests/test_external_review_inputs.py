@@ -24,7 +24,7 @@ class ExternalReviewInputTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             target = self.fixture(root)
-            self.assertEqual(verify_inputs(root, target), root / target['batch_id'])
+            self.assertEqual(verify_inputs(root, target), root.resolve() / target['batch_id'])
             (root / 'unexpected.txt').write_bytes(b'not in the frozen input')
             with self.assertRaisesRegex(ValueError, 'additional'):
                 verify_inputs(root, target)

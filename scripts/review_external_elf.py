@@ -120,6 +120,10 @@ def independent_review(reference, inputs, output, target):
             metrics, reference_disassembly = inspect_elf(elf, include_boundaries=True)
             destination = output / 'evidence' / program / profile
             destination.mkdir(parents=True)
+            executable = destination / 'reviewed-program.elf'
+            shutil.copyfile(elf, executable)
+            executable.chmod(0o700)
+            require(sha(executable) == before, 'Executable copy differs from original ELF')
             context = ExecutionContext(destination, time.monotonic() + 120)
             runner = ProcessRunner(context)
             commands = []
@@ -133,7 +137,7 @@ def independent_review(reference, inputs, output, target):
                                  'exit_code': result.exit_code,
                                  'stdout': out.relative_to(output).as_posix(), 'stdout_sha256': sha(out),
                                  'stderr': err.relative_to(output).as_posix(), 'stderr_sha256': sha(err)})
-                require(result.status == 'completed' and result.exit_code == 0, 'Fresh command failed: ' + name)
+                require(result.status == 'completed' and result.exit_code == 0, 'Fresh command failed: ' + name + ' status=' + result.status + ' exit=' + str(result.exit_code))
                 return result
             readelf = shutil.which('riscv64-linux-gnu-readelf', path='/usr/bin:/bin')
             objdump = shutil.which('riscv64-linux-gnu-objdump', path='/usr/bin:/bin')
@@ -155,7 +159,7 @@ def independent_review(reference, inputs, output, target):
                 require(sha(stdin) == case['stdin_sha256'] and sha(expected) == case['expected_stdout_sha256'],
                         'Original registered case binding differs')
                 result = run('case-' + case['case_id'],
-                             [qemu, '-cpu', baseline['target']['qemu_cpu'], str(elf)], 3, stdin.read_bytes())
+                             [qemu, '-cpu', baseline['target']['qemu_cpu'], str(executable)], 3, stdin.read_bytes())
                 require(result.stdout == expected.read_bytes() and result.stderr == b'',
                         'Archived ELF output differs from independent oracle')
                 record['rerun_cases'] += 1
