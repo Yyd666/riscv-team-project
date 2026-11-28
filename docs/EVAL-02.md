@@ -88,6 +88,12 @@ python -B scripts/verify_external_evaluation.py --output artifacts/external-eval
 - Linux Python 3.12 全量 158 项测试通过、无跳过；Windows Python 3.10 为 98 项通过、60 项环境跳过。CI 另以 Python 3.10/3.12 矩阵运行本外部批次。
 - 外部登记、哈希篡改、路径越界、额外用例、未登记清单、诊断/子集拒绝均有边界测试；原 12 程序测试和冻结清单未改动。
 
+## CI 与可下载证据
+
+- [EVAL-02 external evaluation run 46128236865](https://github.com/Yyd666/riscv-team-project/actions/runs/46128236865) 在 `8825e9b` 上完成，Python 3.10/3.12 两个矩阵作业均 success；该提交只改 workflow，`3a436ff` 的实现文件未变。
+- 归档：`eval-02-external-py3.10-8825e9b...`（3,899,156 B）与 `eval-02-external-py3.12-8825e9b...`（3,899,209 B），保留 30 天；下载入口为 run 页面的 Artifacts 区域。
+- 本地证据备份为 `artifacts/eval-02-external-9443fcda...tar.xz`，SHA-256 `fcd689312cc2295d902a3ecb9192684dab66bbda3f2d1c3840b9718c3095aa25`；解压后按 `bundle-sha256.json` 逐项校验。
+
 ## 人工复核状态
 
 - yyd 的原始 ELF 复核记录：待提交。
