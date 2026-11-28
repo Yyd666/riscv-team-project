@@ -36,13 +36,14 @@ SipHash 恢复上游完整 8/16 字节输出函数体与返回类型，旧体积
 每批次 3 程序、9 配置、27 次用例、6 个 complete 比较、独立字节误差为零、R001/R002 12/12 核对通过；
 3 份 UI 生成。两份 GitHub ZIP 已下载，每份 417 个清单文件（含隐藏标记）逐项校验通过；归档和新批次绑定见报告。
 新增真实 RV64GC 18 组 8/16 字节接口对照属于回归，不增加独立样本分母。
-完整测试 Ubuntu Python 3.10/3.12 各 165 项无跳过；Windows Python 3.10 为 104 项通过、61 项环境跳过。
+PR #42 合并前的 [完整回归](https://github.com/Yyd666/riscv-team-project/actions/runs/46140786617)（`d368a71`）：Ubuntu Python 3.10/3.12 各 165 项无跳过；Windows Python 3.10 为 104 项通过、61 项环境跳过。
 
 来源家族重叠与共同适配过程限制保留。yyd 的原始 ELF 记录已整理为 `evaluation/external/reviews/yyd-elf-review.md`，覆盖 9 份 ELF 和 6 个比较，yyd 已于 2026-11-28 签字；sjs 独立技术复核已完成，先在无 yyd 数值表的环境封存 9 份 ELF、27 次重跑与 6 个比较，再进行对照。
 首次隔离运行 [46138925467](https://github.com/Yyd666/riscv-team-project/actions/runs/46138925467) 通过，173 个复核清单文件哈希已复验。
 原始与新 GNU 输出分别补齐路径/哈希，未分类字节均为 0。原表表头 D001 已由 yyd 补充确认（总/16/32 位及恒等式，原签字文件不改）；首次 SJS 分量采用不同基准（D002），保留原封存，按既定公式重算补充后六组结果一致，yyd 已接受。详见 [SJS 复核记录](../evaluation/external/reviews/sjs-review.md)。
 `external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保持不变。
 yyd 原签字文件保持原哈希，SJS 已于 2026-11-28 明确确认复核记录，见 [确认记录](../evaluation/external/reviews/sjs-confirmation.md)；yyd 已补充确认 D001/D002，双方记录完成。个人身份和官方验收仍未验证，`acceptance_ready=false` 保留。PR #42 已合并 main（`b4d7e8f`）。
+当前双方确认及差异关闭状态统一见 [复核状态汇总](../evaluation/external/reviews/README.md)。原签字、确认及封存文件保持原字节；其中旧的待完成表述不覆盖汇总状态。
 
 ## 2026-11-27 UI迭代
 

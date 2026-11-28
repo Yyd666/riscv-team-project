@@ -1,6 +1,6 @@
 # EVAL-02 人工复核工作表
 
-本文件只定义复核步骤和记录格式，不代替任何一方的实际签字。机器验证结果见 `docs/EVAL-02.md` 和 `artifacts/external-evaluation/`。
+本文件定义复核步骤和记录格式，并索引已有的双方确认。当前状态见 [复核状态汇总](../evaluation/external/reviews/README.md)，原签字、确认及封存文件保留原字节。机器验证结果见 `docs/EVAL-02.md` 和 `artifacts/external-evaluation/`。
 
 ## yyd：原始 ELF 复核记录
 
