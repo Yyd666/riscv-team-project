@@ -90,8 +90,8 @@ python -B scripts/check_external_bundle.py --root artifacts/external-evaluation
 
 ## CI 与可下载证据
 
-- [EVAL-02 external evaluation run 46129174122](https://github.com/Yyd666/riscv-team-project/actions/runs/46129174122) 在 `c19dd41` 上完成，Python 3.10/3.12 两个矩阵作业均 success；`bfe376b` 是实现提交，`c19dd41` 只改 workflow/文档。
-- 归档：`eval-02-external-py3.10-c19dd41…`（3,925,943 B）与 `eval-02-external-py3.12-c19dd41…`（3,925,782 B），保留 30 天；下载入口为 run 页面的 Artifacts 区域。
+- [EVAL-02 external evaluation run 46129464311](https://github.com/Yyd666/riscv-team-project/actions/runs/46129464311) 在 `90620d2` 上完成，Python 3.10/3.12 两个矩阵作业均 success；`bfe376b` 是实现提交，`90620d2` 为后续证据脚本/文档提交，实现文件未变。
+- 归档：`eval-02-external-py3.10-90620d2…`（3,925,929 B）与 `eval-02-external-py3.12-90620d2…`（3,925,903 B），保留 30 天；下载入口为 run 页面的 Artifacts 区域。
 - 批次证据包含上游原件、适配 diff、oracle、许可证和编译源码；`bundle-sha256.json` 417 个文件，`check_external_bundle.py` 已通过。
 - 本地备份：`artifacts/eval-02-external-983aea1413b94bad87e6c4ea1d38837e.tar.xz`，SHA-256 `f75b20c528f9ce9164a837730a61191adb5e710da14a13f34a8ec2fc9fd59c16`。
 

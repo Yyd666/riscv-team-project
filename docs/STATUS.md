@@ -32,7 +32,7 @@ Ubuntu Python 3.10/3.12 各 151 项无跳过，Windows Python 3.10 为 91 项通
 
 机器结果：批次 `evaluation-983aea1413b94bad87e6c4ea1d38837e`（实现 `bfe376b`）包含 3 程序、9 配置、27 次用例、6 个比较，全部配置通过、比较 complete，byte error 6/6 为零，R001/R002 12/12 独立正确，3 份离线 UI 生成，证据包含上游原件/适配 diff/oracle/许可证，`bundle-sha256.json` 417 个文件并通过自校验；新增外部登记/哈希篡改/路径越界/失败模式/bundle 自校验测试后，Linux Python 3.12 全量 159 项通过、无跳过；Windows Python 3.10 为 99 项通过、60 项环境跳过（两者合计 159）。外部结果单独报告，不进入原 12 程序分母；`crc32`/`siphash` 与原集 `xor_checksum`/`rolling_hash` 的家族重叠已在报告中注明。
 
-[EVAL-02 CI run 46128236865](https://github.com/Yyd666/riscv-team-project/actions/runs/46128236865) 在 `8825e9b` 上以 Python 3.10/3.12 矩阵通过，两个归档分别约 3.9 MB。当前只能标记“外部来源机器补充验证通过”。yyd 的原始 ELF 记录和 sjs 在不读取 yyd 标注内容前提下的独立复核尚未完成，`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保留；本分支待 sjs 审阅，不自行合并。
+[EVAL-02 CI run 46129464311](https://github.com/Yyd666/riscv-team-project/actions/runs/46129464311) 在 `90620d2` 上以 Python 3.10/3.12 矩阵通过，两个归档分别约 3.9 MB；`bfe376b` 是实现提交。当前只能标记“外部来源机器补充验证通过”。yyd 的原始 ELF 记录和 sjs 在不读取 yyd 标注内容前提下的独立复核尚未完成，`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保留；本分支待 sjs 审阅，不自行合并。
 
 ## 2026-11-27 UI迭代
 
