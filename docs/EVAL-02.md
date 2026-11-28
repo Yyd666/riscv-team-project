@@ -112,6 +112,8 @@ Ubuntu Python 3.10/3.12 各 161 项全部通过、无跳过；Windows Python 3.1
 
 ## 人工复核状态
 
-- yyd 的原始 ELF 复核记录：待提交。
-- sjs 在不读取 yyd 标注内容前提下独立复核，再对照并记录分歧与裁决：待完成。
+- yyd 的原始 ELF 复核记录：已整理为
+  [`evaluation/external/reviews/yyd-elf-review.md`](../evaluation/external/reviews/yyd-elf-review.md)，
+  覆盖 9 份 ELF、符号表、节表和 6 个比较；**待 yyd 本人签字**。
+- sjs 在不读取 yyd 标注内容前提下独立复核，再对照并记录分歧与裁决：待完成；GitHub review 仍为 0。
 - 在双人复核完成前，只能标记为“外部来源机器补充验证通过”，不能写成外部金标准验收完成；`acceptance_ready=false`、`human_identity_verified=false`、`official_upload_verified=false` 保留。
