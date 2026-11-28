@@ -109,6 +109,11 @@ def load_external_registry(root: Path = ROOT, path: Path | None = None
         _require(isinstance(upstream.get("path"), str) and upstream["path"],
                  f"{program}: upstream source path is missing")
         upstream_file = _file(upstream.get("file"), "evaluation/external/upstream/")
+        project_dir = upstream["project"].rsplit("/", 1)[-1].lower()
+        _require(upstream_file.parent.name.lower() == project_dir,
+                 f"{program}: upstream file is not under its project directory")
+        _require(upstream_file.name == PurePosixPath(upstream["path"]).name,
+                 f"{program}: upstream path does not match the registered file")
         _require(_digest(upstream_file) == upstream.get("file_sha256"),
                  f"{program}: upstream original hash mismatch")
         license_file = _file(upstream.get("license_file"), "evaluation/external/licenses/")
@@ -158,5 +163,9 @@ def load_external_registry(root: Path = ROOT, path: Path | None = None
             "upstream_sha256": upstream["file_sha256"],
             "adaptation_file": upstream["adaptation_file"],
             "adaptation_sha256": upstream["adaptation_sha256"],
+            "oracle_file": oracle["file"],
+            "oracle_sha256": oracle["sha256"],
+            "source_file": entry["source"],
+            "source_sha256": entry["source_sha256"],
         }
     return corpus, raw, programs, licenses

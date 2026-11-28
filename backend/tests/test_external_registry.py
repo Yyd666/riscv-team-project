@@ -1,5 +1,6 @@
 """Boundary tests for the EVAL-02 external registry and independent oracles."""
 import copy
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -9,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.build_external_cases import build as build_cases
+from scripts.check_external_bundle import verify_bundle
 from scripts.external_registry import EXTERNAL_CORPUS, EXTERNAL_ROOT, load_external_registry
 from scripts.run_evaluation_corpus import run_batch
 from scripts.seal_external_corpus import CORPUS, SPEC, render, seal
@@ -45,6 +47,8 @@ class ExternalRegistryTests(unittest.TestCase):
         for program in programs:
             self.assertEqual(len(program.cases), 3)
             self.assertEqual(program.case_binding_origin, "registered_hashes")
+        self.assertIn("oracle_file", licenses["base58"])
+        self.assertIn("upstream_file", licenses["base58"])
         self.assertEqual(raw, EXTERNAL_CORPUS.read_bytes())
 
     def test_seal_and_independent_oracles_match_frozen_cases(self):
@@ -110,6 +114,21 @@ class ExternalRegistryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary, self.assertRaisesRegex(
                 ValueError, "complete frozen external registry"):
             run_batch(ROOT, EXTERNAL_CORPUS, Path(temporary), selected=("base58",), mode="external")
+
+    def test_bundle_checker_detects_tamper_and_self_listing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            payload = root / "payload.txt"
+            payload.write_bytes(b"evidence")
+            bundle = root / "bundle-sha256.json"
+            bundle.write_text(json.dumps({"payload.txt": hashlib.sha256(b"evidence").hexdigest()}))
+            self.assertEqual(verify_bundle(root), 1)
+            payload.write_bytes(b"tampered")
+            with self.assertRaisesRegex(ValueError, "hash mismatch"):
+                verify_bundle(root)
+            bundle.write_text(json.dumps({"bundle-sha256.json": "0" * 64}))
+            with self.assertRaisesRegex(ValueError, "must not list itself"):
+                verify_bundle(root)
 
     def test_frozen_registry_still_rejects_external_manifest(self):
         from scripts.evaluation_registry import read_registry

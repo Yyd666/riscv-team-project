@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from backend.app.execution.engine import atomic_json
 from backend.app.reporting.viewer import ASSETS, write_view
+from scripts.check_external_bundle import verify_bundle
 from scripts.evaluate_attribution import evaluate
 from scripts.evidence_hashes import sha256_file as sha
 from scripts.external_registry import EXTERNAL_CORPUS, load_external_registry
@@ -231,6 +232,27 @@ def audit(output: Path) -> dict:
     require(implementation.get("modified_files") == [], "External implementation has uncommitted edits")
     require(len(implementation.get("git_commit", "")) == 40, "External implementation commit is invalid")
 
+    evidence_manifest = json.loads(
+        (batch_path.parent / "registry-repository/external/MANIFEST.json").read_bytes())
+    require(evidence_manifest.get("programs", {}).keys() == {entry["program_id"] for entry in corpus["entries"]},
+            "External evidence manifest does not cover the three programs")
+    by_entry = {entry["program_id"]: entry for entry in corpus["entries"]}
+    for program, copied in evidence_manifest["programs"].items():
+        entry = by_entry[program]
+        for kind, expected in (
+            ("upstream", entry["upstream"]["file_sha256"]),
+            ("adaptation", entry["upstream"]["adaptation_sha256"]),
+            ("oracle", entry["oracle"]["sha256"]),
+            ("license", entry["upstream"]["license_sha256"]),
+            ("compiled_source", entry["source_sha256"]),
+        ):
+            require(kind in copied, f"{program}: external evidence kind missing: {kind}")
+            path = (batch_path.parent / "registry-repository" / copied[kind]["path"]).resolve(strict=True)
+            require(path.is_relative_to(batch_path.parent / "registry-repository"),
+                    f"{program}/{kind}: external evidence path escapes")
+            require(sha(path) == expected == copied[kind]["sha256"],
+                    f"{program}/{kind}: external evidence hash mismatch")
+
     rows = batch.get("programs")
     require(isinstance(rows, list) and len(rows) == 3, "External batch must contain three programs")
     expected_ids = [entry["program_id"] for entry in corpus["entries"]]
@@ -314,6 +336,8 @@ def audit(output: Path) -> dict:
     inventory = {path.relative_to(output).as_posix(): sha(path) for path in sorted(output.rglob("*"))
                  if path.is_file() and path.name != "bundle-sha256.json"}
     atomic_json(output / "bundle-sha256.json", inventory)
+    verified = verify_bundle(output)
+    require(verified == record["bundle_files"], "Bundle count differs from the verification record")
     return record
 
 

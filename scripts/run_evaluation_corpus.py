@@ -30,7 +30,7 @@ IMPLEMENTATION_FILES = (
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "optipilot").glob("*.py"))),
     *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "contracts").glob("*.schema.json"))),
     "scripts/run_evaluation_corpus.py", "scripts/evaluation_registry.py", "scripts/external_registry.py",
-    "scripts/evaluate_attribution.py",
+    "scripts/check_external_bundle.py", "scripts/evaluate_attribution.py",
     "scripts/check_execution_integration.py", "scripts/elf_reference.py", "scripts/render_evaluation_report.py",
     "config/baseline.json", "config/attribution-policy.json", "evaluation/corpus.json", "requirements-foundation.txt",
     "evaluation/LICENSE", "docs/CORPUS_LICENSE.md",
@@ -121,13 +121,43 @@ def materialize_registry(root: Path, destination: Path, corpus: dict, programs: 
     if external:
         license_root = destination / "licenses"
         license_root.mkdir()
+        evidence_root = destination / "external"
+        evidence_root.mkdir()
         records = {}
+        evidence = {}
         for program, record in external.items():
             directory = license_root / program
             directory.mkdir()
             (directory / "LICENSE").write_bytes(record["license_bytes"])
             records[program] = {key: value for key, value in record.items() if key != "license_bytes"}
+            copied = {}
+            for kind, key in (("upstream", "upstream_file"), ("adaptation", "adaptation_file"),
+                              ("oracle", "oracle_file")):
+                source = asset(root, record[key])
+                target = evidence_root / kind / program / source.name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source.read_bytes())
+                if digest(target.read_bytes()) != record[key.replace("_file", "_sha256")]:
+                    raise ValueError(f"External evidence copy hash mismatch: {program}/{kind}")
+                copied[kind] = {"path": target.relative_to(destination).as_posix(),
+                                "source": record[key],
+                                "sha256": record[key.replace("_file", "_sha256")]}
+            (evidence_root / "licenses" / program).mkdir(parents=True)
+            license_copy = evidence_root / "licenses" / program / "LICENSE"
+            license_copy.write_bytes(record["license_bytes"])
+            if digest(license_copy.read_bytes()) != record["license_sha256"]:
+                raise ValueError(f"External evidence copy hash mismatch: {program}/license")
+            copied["license"] = {"path": license_copy.relative_to(destination).as_posix(),
+                                 "source": record["license_file"],
+                                 "sha256": record["license_sha256"]}
+            copied["compiled_source"] = {"path": f"benchmarks/{program}/main.c",
+                                         "source": record["source_file"],
+                                         "sha256": record["source_sha256"]}
+            evidence[program] = copied
         atomic_json(destination / "LICENSES.json", records)
+        atomic_json(evidence_root / "MANIFEST.json", {
+            "schema_version": "0.1.0", "programs": evidence,
+            "scope": "Copied EVAL-02 upstream originals, adaptation diffs, oracles and licenses; source paths are repository-relative provenance, copied bytes are the evidence."})
     else:
         notice = license_notice(root, corpus)
         if notice is not None:
