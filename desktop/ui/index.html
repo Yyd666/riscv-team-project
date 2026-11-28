@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RISC-V OptiPilot · 本地工作台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="brand-copy">
+        <strong>OptiPilot</strong>
+        <small>RV64GC · 代码体积</small>
+      </div>
+      <button id="refresh" class="icon-button" title="刷新实验列表" aria-label="刷新实验列表">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"/></svg>
+      </button>
+    </div>
+
+    <div class="sidebar-intro">
+      <span class="eyebrow">本地工作台</span>
+      <p>编译校验、代码体积、R001/R002 归因与三档推荐。</p>
+    </div>
+
+    <label class="search" for="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="search" type="search" placeholder="搜索程序或分组…" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </label>
+
+    <div id="filters" class="filters" role="group" aria-label="按分组筛选">
+      <button class="filter active" type="button" data-group="all">全部</button>
+      <button class="filter" type="button" data-group="m2">M2</button>
+      <button class="filter" type="button" data-group="eval-02">EVAL-02</button>
+      <button class="filter" type="button" data-group="desktop">运行结果</button>
+      <button class="filter" type="button" data-group="local">本地</button>
+    </div>
+
+    <button id="open-folder" class="folder-button" type="button" title="选择包含 result.json 的实验文件夹">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h5l2 2h8A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M3 10h18"/></svg>
+      打开本地文件夹分析
+    </button>
+
+    <div id="groups" class="groups" aria-live="polite"></div>
+
+    <div class="sidebar-footer">
+      <div class="local-dot"></div>
+      <div>
+        <strong>本地只读模式</strong>
+        <span>不访问网络 · 不重新执行 QEMU</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <span>项目</span><span class="sep">/</span><span class="crumb-strong">代码体积分析</span>
+      </div>
+      <div class="top-actions">
+        <button id="open-project" class="button ghost" type="button" title="打开项目目录">项目</button>
+        <button id="reveal" class="button ghost" type="button" disabled title="打开报告目录">报告</button>
+        <button id="open-browser" class="button ghost" type="button" disabled title="在浏览器打开当前报告">浏览器</button>
+        <button id="run-open" class="button primary" type="button" title="运行真实实验">运行</button>
+        <button id="help" class="icon-button help-button" type="button" title="这个工具做什么">?</button>
+        <button id="regenerate" class="button ghost" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"/></svg>
+          重生成
+        </button>
+      </div>
+    </header>
+
+    <section class="content">
+      <div class="report-head">
+        <div>
+          <div id="report-kicker" class="eyebrow">就绪</div>
+          <h1 id="report-title">选择一个实验</h1>
+          <p id="report-subtitle">左侧选择一个程序，查看三档编译配置、推荐与 R001/R002 归因。</p>
+        </div>
+        <div id="report-chips" class="chips"></div>
+      </div>
+
+      <div id="workspace" class="workspace">
+        <div id="empty" class="empty">
+          <div class="empty-art" aria-hidden="true">
+            <span class="orb orb-a"></span><span class="orb orb-b"></span>
+            <span class="grid"></span>
+          </div>
+          <div>
+            <span class="eyebrow">未选择报告</span>
+            <h2>从左侧打开一个结果</h2>
+            <p>每个页面都绑定该实验的 ELF、归因 sidecar 与比对证据。<br>也可以选择本地实验文件夹进行分析。</p>
+            <button id="empty-open-folder" class="button primary" type="button">打开本地文件夹</button>
+          </div>
+        </div>
+        <iframe id="report-frame" title="实验结果报告" hidden sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
+        <div id="loading" class="loading" hidden>
+          <div class="loader"></div>
+          <span>正在校验并加载报告…</span>
+        </div>
+        <div id="error" class="error-panel" hidden>
+          <span class="eyebrow">报告错误</span>
+          <h2>这份报告没有加载成功</h2>
+          <p id="error-text"></p>
+          <button id="retry" class="button primary" type="button">重试</button>
+        </div>
+      </div>
+
+      <footer class="statusbar">
+        <div id="status" class="status">等待本地 API…</div>
+        <div class="status-right">
+          <span id="count">0 个实验</span>
+          <span class="status-divider"></span>
+          <span>只读 · 本地</span>
+        </div>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+
+<div id="help-modal" class="modal" hidden>
+  <div class="modal-card help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">使用说明</span>
+        <h2 id="help-title">这个工具做什么</h2>
+      </div>
+      <button id="help-close" class="icon-button" type="button" title="关闭" aria-label="关闭">×</button>
+    </div>
+    <p class="modal-note">RISC-V OptiPilot 面向 RV64GC 程序，核心是代码体积分析和有限编译配置推荐，不是编译器优化器。</p>
+    <ol class="help-steps">
+      <li><strong>编译</strong><span>用固定 RISC-V 工具链生成 O0 / O2 / Os 三档配置。</span></li>
+      <li><strong>校验</strong><span>用 QEMU 跑登记输入，stdout 与预期不一致的配置不参与推荐。</span></li>
+      <li><strong>称重</strong><span>比较完整 .text、目标函数 kernel、16/32 位编码和函数外代码。</span></li>
+      <li><strong>归因</strong><span>R001 解释指令数量/编码组成，R002 区分 kernel 与函数外差额。</span></li>
+      <li><strong>推荐</strong><span>只选择通过正确性检查且完整 .text 最小的配置；平局按登记顺序。</span></li>
+    </ol>
+    <p class="modal-note">可以浏览预生成结果，也可以点击“打开本地文件夹分析”读取本机包含 <code>result.json</code> 的实验目录。页面只读，不上传文件。</p>
+    <div class="modal-actions">
+      <button id="help-ok" class="button primary" type="button">知道了</button>
+    </div>
+  </div>
+</div>
+
+<div id="run-modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="run-title">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">真实执行</span>
+        <h2 id="run-title">运行一次真实实验</h2>
+      </div>
+      <button id="run-close" class="icon-button" type="button" title="关闭" aria-label="关闭">×</button>
+    </div>
+    <p class="modal-note">通过 WSL2 <code>Ubuntu-Dev</code> 调用真实 RISC-V GCC + QEMU。运行期间可以查看日志；结果会写入 <code>artifacts/desktop-runs/</code>。</p>
+    <div class="run-form">
+      <label class="field">
+        <span>程序</span>
+        <select id="run-benchmark"></select>
+      </label>
+      <fieldset class="field">
+        <legend>优化档位</legend>
+        <label class="check"><input type="checkbox" value="O0" checked> O0</label>
+        <label class="check"><input type="checkbox" value="O2" checked> O2</label>
+        <label class="check"><input type="checkbox" value="Os" checked> Os</label>
+      </fieldset>
+    </div>
+    <div id="run-status" class="run-status">尚未开始</div>
+    <pre id="run-log" class="run-log" hidden></pre>
+    <div class="modal-actions">
+      <button id="run-cancel" class="button ghost" type="button" hidden>取消运行</button>
+      <button id="run-start" class="button primary" type="button">开始运行</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
+

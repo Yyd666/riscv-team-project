@@ -18,3 +18,6 @@ artifacts/
 Thumbs.db
 .idea/
 .vscode/
+# 桌面版本地生成物/教师包不进入仓库
+release/
+desktop/portable-catalog.json
