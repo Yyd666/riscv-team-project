@@ -33,7 +33,7 @@
 python -m optipilot view --experiment artifacts/EXPERIMENT_ID/result.json --output views/EXPERIMENT_ID.html
 ```
 
-默认读取该实验目录中的归因文件；输出须为实验目录之外的新HTML文件。使用说明和校验边界见[本地实验结果界面](docs/RESULTS_UI.md)。本次UI待另一成员审阅，不代表官方验收完成。
+默认读取该实验目录中的归因文件；输出须为实验目录之外的新HTML文件。使用说明和校验边界见[本地实验结果界面](docs/RESULTS_UI.md)。UI已随PR #40合并；完整登记语料与历史标注的复核步骤见[Linux复现记录](docs/LINUX_REPRODUCTION.md)，不代表官方验收完成。
 
 ## 文档索引
 
