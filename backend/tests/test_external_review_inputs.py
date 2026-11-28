@@ -4,7 +4,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.review_external_elf import inside, sha, verify_inputs
+from scripts.review_external_elf import inside, policy_terms, sha, verify_inputs
+from scripts.compare_external_reviews import peer_rows
 
 
 class ExternalReviewInputTests(unittest.TestCase):
@@ -45,6 +46,20 @@ class ExternalReviewInputTests(unittest.TestCase):
             for name in ['../escape', '/absolute', 'C:\\escape']:
                 with self.subTest(name=name), self.assertRaises(ValueError):
                     inside(root, name)
+
+    def test_r001_components_follow_the_published_four_byte_convention(self):
+        reference = {'kernel_static_instruction_count': 147, 'instructions_16': 81}
+        candidate = {'kernel_static_instruction_count': 214, 'instructions_16': 77}
+        self.assertEqual(policy_terms(reference, candidate), (268, 8))
+        # Both identities sum to 276 bytes; their named components must not be conflated.
+        self.assertNotEqual(policy_terms(reference, candidate), (134, 142))
+
+    def test_incomplete_and_duplicate_peer_tables_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'coverage incomplete'):
+            peer_rows('')
+        row = '| `crc32` | O0 | `abc` | 10 | 4 | `0x100..0x104` | 1/0 | 0 | 一致 |'
+        with self.assertRaisesRegex(ValueError, 'Duplicate'):
+            peer_rows(row + '\n' + row)
 
 
 if __name__ == '__main__':

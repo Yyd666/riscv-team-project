@@ -13,5 +13,8 @@
   "corpus_sha256": "e8951928f15db0de31629ef9e6e2c95e67ba9e8e78b01ea600f1a38c4371a1b7",
   "peer_record_commit": "84778320da5c66d065047b946a461edfa4e5f74d",
   "peer_record_sha256": "9a547a2be203d876c9cceb316a55379303b0c63588cfdc32d1fbdad3c30f3731",
-  "scope": "Original archived ELFs only. The independent stage uses a commit preceding the peer record and never reads its values."
+  "scope": "Original archived ELFs only. The independent stage uses a commit preceding the peer record and never reads its values.",
+  "sjs_sealed_run_id": 46138925467,
+  "sjs_review_sha256": "6ec3f7bacfbd07a16c4c0db6d3b24e08481e3dc088c14d9175492bc5e7ffeb8a",
+  "sjs_seal_sha256": "27f17099abfcebe4902e133a1174f4af786d53691d76ac2abc95364accd1e6ed"
 }

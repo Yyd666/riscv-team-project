@@ -14,7 +14,7 @@ PR #42 审阅修复了两项问题：GitHub 归档省略 5 个隐藏运行标记
 
 ## 范围与结论边界
 
-本报告只覆盖登记在 `evaluation/external/corpus.json` 的 3 个外部程序。它不替换现有 12 程序冻结清单，不重新标注历史批次，也不构成外部金标准验收。双人人工复核尚未完成，当前结论只能标记为“外部来源机器补充验证通过”。QEMU 宿主耗时仅作诊断；不宣称目标处理器性能、普遍优化收益或自研编译算法收益。
+本报告只覆盖登记在 `evaluation/external/corpus.json` 的 3 个外部程序。它不替换现有 12 程序冻结清单，不重新标注历史批次，也不构成外部金标准验收。SJS 独立技术复核与封存后对照已完成，个人确认及表头补充的双方确认仍待完成；当前结论为“外部来源机器补充验证和独立技术对照通过”，不等于双人人工金标准验收。QEMU 宿主耗时仅作诊断；不宣称目标处理器性能、普遍优化收益或自研编译算法收益。
 
 - 批次：`evaluation-96add3de45344eb98bcec357f0aa5bbb`
 - 实现提交：`d2b314ca486d392fe7c53174af25a9bad40b7357`
@@ -115,5 +115,7 @@ Ubuntu Python 3.10/3.12 各 161 项全部通过、无跳过；Windows Python 3.1
 - yyd 的原始 ELF 复核记录：已整理为
   [`evaluation/external/reviews/yyd-elf-review.md`](../evaluation/external/reviews/yyd-elf-review.md)，
   覆盖 9 份 ELF、符号表、节表和 6 个比较；**yyd 已于 2026-11-28 18:48 CST 签字**。
-- sjs 在不读取 yyd 标注内容前提下独立复核，再对照并记录分歧与裁决：待完成；GitHub review 仍为 0。
+- [SJS 独立技术复核](../evaluation/external/reviews/sjs-review.md)已完成：原批次 9 份 ELF、27 次新 QEMU 用例及 6 组比较；先封存后读取原表。补齐未分类字节、原始与新 GNU 文件路径/哈希。
+- 对照发现原表“32/16 指令”前值实为总数（D001，待 yyd 确认）。首次 SJS 封存采用不同的分量基准（D002），原件保留，按项目既定公式从封存计数另算补充后与六份 sidecar 一致；完整差异见对照 JSON。
+- SJS 自然人签字未代签，双方补充确认待完成；不修改原批次的 `external_human_review=not_assessed`。
 - 在双人复核完成前，只能标记为“外部来源机器补充验证通过”，不能写成外部金标准验收完成；`acceptance_ready=false`、`human_identity_verified=false`、`official_upload_verified=false` 保留。

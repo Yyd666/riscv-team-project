@@ -6,7 +6,9 @@ on:
     paths:
       - '.github/workflows/external-independent-review.yml'
       - 'scripts/review_external_elf.py'
-      - 'evaluation/external/reviews/review-target.json'
+      - 'scripts/compare_external_reviews.py'
+      - 'backend/tests/test_external_review_inputs.py'
+      - 'evaluation/external/reviews/**'
 
 permissions:
   contents: read
@@ -62,5 +64,49 @@ jobs:
           name: sjs-sealed-review-${{ github.event.pull_request.head.sha || github.sha }}
           path: artifacts/sjs-review/
           include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  replay-comparison:
+    name: Replay pinned review and supplement
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Download unchanged original inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: eval-02-external-py3.12-d2b314ca486d392fe7c53174af25a9bad40b7357
+          run-id: 46132332285
+          github-token: ${{ github.token }}
+          path: original
+      - name: Download the first SJS seal, never replace it with a later run
+        uses: actions/download-artifact@v4
+        with:
+          name: sjs-sealed-review-da066bd25f5d17d67ba1622de7abdbbd4115d547
+          run-id: 46138925467
+          github-token: ${{ github.token }}
+          path: sealed
+      - name: Reproduce the comparison and preserve documented issues
+        run: |
+          cmp sealed/sjs-review.json evaluation/external/reviews/sjs-review.json
+          cmp sealed/seal.json evaluation/external/reviews/sjs-seal.json
+          python -B scripts/compare_external_reviews.py \
+            --original original --sealed sealed \
+            --target evaluation/external/reviews/review-target.json \
+            --peer evaluation/external/reviews/yyd-elf-review.md \
+            --output artifacts/comparison-replay \
+            --check-record evaluation/external/reviews/sjs-peer-comparison.json \
+            --check-supplement evaluation/external/reviews/evidence-supplement.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: external-comparison-replay-${{ github.event.pull_request.head.sha || github.sha }}
+          path: artifacts/comparison-replay/
           if-no-files-found: error
           retention-days: 30

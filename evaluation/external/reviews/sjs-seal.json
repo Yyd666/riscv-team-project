@@ -1,0 +1,9 @@
+{
+  "review_sha256": "6ec3f7bacfbd07a16c4c0db6d3b24e08481e3dc088c14d9175492bc5e7ffeb8a",
+  "sealed_at": "2026-11-28T11:15:17.381212+00:00",
+  "peer_values_read": false,
+  "review_script_commit": "da066bd25f5d17d67ba1622de7abdbbd4115d547",
+  "input_manifest_sha256": "5c84f04dd1b403f69b44d96c3bb1fda28bee2df47f52ed25d79d80d94d0c4dd9",
+  "human_identity_verified": false,
+  "acceptance_ready": false
+}

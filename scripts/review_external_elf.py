@@ -61,6 +61,12 @@ def verify_inputs(root, target):
     return batch_root
 
 
+def policy_terms(reference, candidate):
+    """R001 uses a 4-byte instruction baseline (ATTRIBUTION_DESIGN.md)."""
+    return (4 * (candidate['kernel_static_instruction_count'] - reference['kernel_static_instruction_count']),
+            -2 * (candidate['instructions_16'] - reference['instructions_16']))
+
+
 def independent_review(reference, inputs, output, target):
     require(sys.platform == 'linux', 'Independent ELF review requires Linux; no mock substitute')
     reference = reference.resolve(strict=True)
@@ -177,8 +183,7 @@ def independent_review(reference, inputs, output, target):
         for profile in ('O0', 'Os'):
             new = measured[profile]
             delta_kernel = new['kernel_code_bytes'] - old['kernel_code_bytes']
-            quantity = 2 * (new['kernel_static_instruction_count'] - old['kernel_static_instruction_count'])
-            width = 2 * (new['instructions_32'] - old['instructions_32'])
+            quantity, width = policy_terms(old, new)
             delta_text = new['text_section_bytes'] - old['text_section_bytes']
             outside = delta_text - delta_kernel
             require(delta_kernel == quantity + width, 'Independent R001 identity mismatch')

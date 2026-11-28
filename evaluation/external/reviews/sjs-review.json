@@ -1,0 +1,1457 @@
+{
+  "schema_version": "0.1.0",
+  "reviewer_id": "sjs",
+  "method": "Codex-assisted independent GNU inspection and archived-ELF execution; no natural-person signature asserted",
+  "created_at": "2026-11-28T11:15:16.923910+00:00",
+  "batch_id": "evaluation-96add3de45344eb98bcec357f0aa5bbb",
+  "producer_commit": "d2b314ca486d392fe7c53174af25a9bad40b7357",
+  "reference_commit": "d48f8300c3ba4e97606826f49e79058a201868ca",
+  "review_script_commit": "da066bd25f5d17d67ba1622de7abdbbd4115d547",
+  "review_script_sha256": "96c9d8ced32efc026857bbc05d8b081480ce3070dc57dc6c8c2ff32746cd0aae",
+  "input_manifest_sha256": "5c84f04dd1b403f69b44d96c3bb1fda28bee2df47f52ed25d79d80d94d0c4dd9",
+  "github_run_id": "46138925467",
+  "blind_to_peer_values": true,
+  "peer_comparison": "not_started",
+  "human_identity_verified": false,
+  "acceptance_ready": false,
+  "profiles": [
+    {
+      "program_id": "base58",
+      "optimization": "O0",
+      "elf_sha256": "d096362a93d049d59654b84a87b36fe304c5006b59d73e1ae3daa41446770ce8",
+      "elf_file_bytes": 621304,
+      "text_section_bytes": 330686,
+      "kernel_code_bytes": 702,
+      "kernel_static_instruction_count": 214,
+      "kernel_compressed_instruction_count": 77,
+      "dynamic_instruction_count": null,
+      "target_cycles": null,
+      "kernel_start": 66972,
+      "kernel_end": 67674,
+      "section_index": 4,
+      "unclassified_bytes": 0,
+      "instructions_16": 77,
+      "instructions_32": 137,
+      "commands": [
+        {
+          "name": "header",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-h",
+            "-A",
+            "-lW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O0/header.stdout",
+          "stdout_sha256": "26266c34d6195a72654d5fc756a6d37b001d65550136ae50346ac7bd93f5847d",
+          "stderr": "evidence/base58/O0/header.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sections",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-SW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O0/sections.stdout",
+          "stdout_sha256": "1b6dcfd2742dd4515a5fd6e37717566ea709e3c7d285faee4caa56d11c59525f",
+          "stderr": "evidence/base58/O0/sections.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "symbols",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-sW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O0/symbols.stdout",
+          "stdout_sha256": "e291028fca256dd32405988a5c5f3f0f7974574a116990c129ebdb2fcb2db927",
+          "stderr": "evidence/base58/O0/symbols.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "disassembly",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-objdump",
+            "-d",
+            "-M",
+            "no-aliases,numeric",
+            "--disassemble=kernel",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O0/disassembly.stdout",
+          "stdout_sha256": "94e48f19c1d0b7f2d441f453e1d090882e787c2148b091c20ea8d93ed1312117",
+          "stderr": "evidence/base58/O0/disassembly.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "binutils-version",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O0/binutils-version.stdout",
+          "stdout_sha256": "6aca4321453ac381865f3d353ea7896b150c05026483cb9db0047eee6916723d",
+          "stderr": "evidence/base58/O0/binutils-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "qemu-version",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O0/qemu-version.stdout",
+          "stdout_sha256": "7a5310081e4ea1a680e43666cc56dc89d770647ce40a4219bb0ca073ce367abd",
+          "stderr": "evidence/base58/O0/qemu-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-normal",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/base58/O0/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O0/case-normal.stdout",
+          "stdout_sha256": "d16308bfb4dbe3753abcf156f275bb570b3d8e714e6022f71dbdb0cc9514c012",
+          "stderr": "evidence/base58/O0/case-normal.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-boundary",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/base58/O0/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O0/case-boundary.stdout",
+          "stdout_sha256": "c1c2bb9fee8bd8b7dc45b4d19a76f2f1a6c7360d1479daf0a3193e30fba8facb",
+          "stderr": "evidence/base58/O0/case-boundary.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-special",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/base58/O0/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O0/case-special.stdout",
+          "stdout_sha256": "49ca5d81054fdd20572294b9350b605d05e0df91da09a46fb8bde7fd6c1c172d",
+          "stderr": "evidence/base58/O0/case-special.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "program_id": "base58",
+      "optimization": "O2",
+      "elf_sha256": "117336587e123734507b947e3681abf9253d4112e7789b3f8736b7fd337fe393",
+      "elf_file_bytes": 621424,
+      "text_section_bytes": 330070,
+      "kernel_code_bytes": 426,
+      "kernel_static_instruction_count": 147,
+      "kernel_compressed_instruction_count": 81,
+      "dynamic_instruction_count": null,
+      "target_cycles": null,
+      "kernel_start": 67216,
+      "kernel_end": 67642,
+      "section_index": 4,
+      "unclassified_bytes": 0,
+      "instructions_16": 81,
+      "instructions_32": 66,
+      "commands": [
+        {
+          "name": "header",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-h",
+            "-A",
+            "-lW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O2/header.stdout",
+          "stdout_sha256": "cb3705995c09152225f175eb15289fe1ed0a7b38da274901a6ec8cc7357439ea",
+          "stderr": "evidence/base58/O2/header.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sections",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-SW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O2/sections.stdout",
+          "stdout_sha256": "5173a8139808e77cfaef34319835dd282859ce5a7d417c21155f0fcc9f11c32a",
+          "stderr": "evidence/base58/O2/sections.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "symbols",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-sW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O2/symbols.stdout",
+          "stdout_sha256": "1e57f709e8874d4466a8f0658506e4f2f53e09cbcbbd967d0b32558ad15fa50e",
+          "stderr": "evidence/base58/O2/symbols.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "disassembly",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-objdump",
+            "-d",
+            "-M",
+            "no-aliases,numeric",
+            "--disassemble=kernel",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O2/disassembly.stdout",
+          "stdout_sha256": "31b7a01a05b2146942c4f46f45a87974ed95e460af159754a5755221f3d756a4",
+          "stderr": "evidence/base58/O2/disassembly.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "binutils-version",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O2/binutils-version.stdout",
+          "stdout_sha256": "6aca4321453ac381865f3d353ea7896b150c05026483cb9db0047eee6916723d",
+          "stderr": "evidence/base58/O2/binutils-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "qemu-version",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O2/qemu-version.stdout",
+          "stdout_sha256": "7a5310081e4ea1a680e43666cc56dc89d770647ce40a4219bb0ca073ce367abd",
+          "stderr": "evidence/base58/O2/qemu-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-normal",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/base58/O2/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O2/case-normal.stdout",
+          "stdout_sha256": "d16308bfb4dbe3753abcf156f275bb570b3d8e714e6022f71dbdb0cc9514c012",
+          "stderr": "evidence/base58/O2/case-normal.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-boundary",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/base58/O2/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O2/case-boundary.stdout",
+          "stdout_sha256": "c1c2bb9fee8bd8b7dc45b4d19a76f2f1a6c7360d1479daf0a3193e30fba8facb",
+          "stderr": "evidence/base58/O2/case-boundary.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-special",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/base58/O2/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/O2/case-special.stdout",
+          "stdout_sha256": "49ca5d81054fdd20572294b9350b605d05e0df91da09a46fb8bde7fd6c1c172d",
+          "stderr": "evidence/base58/O2/case-special.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "program_id": "base58",
+      "optimization": "Os",
+      "elf_sha256": "7e5708f1e3c16bb709f67105e0dcce5cd18b79141352c4ad038007fb1906f4db",
+      "elf_file_bytes": 621424,
+      "text_section_bytes": 329974,
+      "kernel_code_bytes": 356,
+      "kernel_static_instruction_count": 126,
+      "kernel_compressed_instruction_count": 74,
+      "dynamic_instruction_count": null,
+      "target_cycles": null,
+      "kernel_start": 67188,
+      "kernel_end": 67544,
+      "section_index": 4,
+      "unclassified_bytes": 0,
+      "instructions_16": 74,
+      "instructions_32": 52,
+      "commands": [
+        {
+          "name": "header",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-h",
+            "-A",
+            "-lW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/Os/header.stdout",
+          "stdout_sha256": "7044d1ce823cce38e9a40f93be0b055df87061ce73d95b11d370beec31096370",
+          "stderr": "evidence/base58/Os/header.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sections",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-SW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/Os/sections.stdout",
+          "stdout_sha256": "a7d0fde2b274102aaa9f496ffb27c22d7b8347d05b0eec88c09bb18b27335290",
+          "stderr": "evidence/base58/Os/sections.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "symbols",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-sW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/Os/symbols.stdout",
+          "stdout_sha256": "4205d3445bab7e9df7e641dffdcd50f3a6e79dfacaa169d8b74f58d881727094",
+          "stderr": "evidence/base58/Os/symbols.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "disassembly",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-objdump",
+            "-d",
+            "-M",
+            "no-aliases,numeric",
+            "--disassemble=kernel",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9e09ce97b0584a9286b079c8244dec0a/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/Os/disassembly.stdout",
+          "stdout_sha256": "241c0f591041a4b22a716142972c0b9270b7588e5e9faf2546cce7c7c5ed69f2",
+          "stderr": "evidence/base58/Os/disassembly.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "binutils-version",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/Os/binutils-version.stdout",
+          "stdout_sha256": "6aca4321453ac381865f3d353ea7896b150c05026483cb9db0047eee6916723d",
+          "stderr": "evidence/base58/Os/binutils-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "qemu-version",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/Os/qemu-version.stdout",
+          "stdout_sha256": "7a5310081e4ea1a680e43666cc56dc89d770647ce40a4219bb0ca073ce367abd",
+          "stderr": "evidence/base58/Os/qemu-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-normal",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/base58/Os/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/Os/case-normal.stdout",
+          "stdout_sha256": "d16308bfb4dbe3753abcf156f275bb570b3d8e714e6022f71dbdb0cc9514c012",
+          "stderr": "evidence/base58/Os/case-normal.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-boundary",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/base58/Os/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/Os/case-boundary.stdout",
+          "stdout_sha256": "c1c2bb9fee8bd8b7dc45b4d19a76f2f1a6c7360d1479daf0a3193e30fba8facb",
+          "stderr": "evidence/base58/Os/case-boundary.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-special",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/base58/Os/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/base58/Os/case-special.stdout",
+          "stdout_sha256": "49ca5d81054fdd20572294b9350b605d05e0df91da09a46fb8bde7fd6c1c172d",
+          "stderr": "evidence/base58/Os/case-special.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "program_id": "crc32",
+      "optimization": "O0",
+      "elf_sha256": "bea5ac08428d64b54a6b7e565b40ea946abbcf19b300c6e912bf0b5f8a57d676",
+      "elf_file_bytes": 621320,
+      "text_section_bytes": 329764,
+      "kernel_code_bytes": 148,
+      "kernel_static_instruction_count": 48,
+      "kernel_compressed_instruction_count": 22,
+      "dynamic_instruction_count": null,
+      "target_cycles": null,
+      "kernel_start": 66972,
+      "kernel_end": 67120,
+      "section_index": 4,
+      "unclassified_bytes": 0,
+      "instructions_16": 22,
+      "instructions_32": 26,
+      "commands": [
+        {
+          "name": "header",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-h",
+            "-A",
+            "-lW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O0/header.stdout",
+          "stdout_sha256": "8ba322234bf28d96646f161e2595b9834373c7fdf82993d4a9c8431510bc14b1",
+          "stderr": "evidence/crc32/O0/header.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sections",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-SW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O0/sections.stdout",
+          "stdout_sha256": "3a385627709fa4970066ba250b3f36365a97a53bbc6e16f2dda577a045eb0d92",
+          "stderr": "evidence/crc32/O0/sections.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "symbols",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-sW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O0/symbols.stdout",
+          "stdout_sha256": "ea4f11897ee908c82dbcfa79cdae3cc27fa8138359c28ef4ecec124382d6a0ea",
+          "stderr": "evidence/crc32/O0/symbols.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "disassembly",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-objdump",
+            "-d",
+            "-M",
+            "no-aliases,numeric",
+            "--disassemble=kernel",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O0/disassembly.stdout",
+          "stdout_sha256": "34e263b45ff144ffc9fde22ed1884bfa5cb1fa75a07adcb4e7bd4bd14efc578b",
+          "stderr": "evidence/crc32/O0/disassembly.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "binutils-version",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O0/binutils-version.stdout",
+          "stdout_sha256": "6aca4321453ac381865f3d353ea7896b150c05026483cb9db0047eee6916723d",
+          "stderr": "evidence/crc32/O0/binutils-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "qemu-version",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O0/qemu-version.stdout",
+          "stdout_sha256": "7a5310081e4ea1a680e43666cc56dc89d770647ce40a4219bb0ca073ce367abd",
+          "stderr": "evidence/crc32/O0/qemu-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-normal",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/crc32/O0/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O0/case-normal.stdout",
+          "stdout_sha256": "179540d65d70f4782e60920d02ae47ef76edd45fa35b10003b489427b4e0a15a",
+          "stderr": "evidence/crc32/O0/case-normal.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-boundary",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/crc32/O0/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O0/case-boundary.stdout",
+          "stdout_sha256": "e448d9e1d498b6c9857bf93f42ead0db14f7dee3275eb6069cc4494ddb0e33bb",
+          "stderr": "evidence/crc32/O0/case-boundary.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-special",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/crc32/O0/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O0/case-special.stdout",
+          "stdout_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "stderr": "evidence/crc32/O0/case-special.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "program_id": "crc32",
+      "optimization": "O2",
+      "elf_sha256": "6411db05c88f430e4b800bc4df0c20bf678fc484e2aa82fc648aef2f88351339",
+      "elf_file_bytes": 621320,
+      "text_section_bytes": 329622,
+      "kernel_code_bytes": 56,
+      "kernel_static_instruction_count": 21,
+      "kernel_compressed_instruction_count": 14,
+      "dynamic_instruction_count": null,
+      "target_cycles": null,
+      "kernel_start": 67156,
+      "kernel_end": 67212,
+      "section_index": 4,
+      "unclassified_bytes": 0,
+      "instructions_16": 14,
+      "instructions_32": 7,
+      "commands": [
+        {
+          "name": "header",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-h",
+            "-A",
+            "-lW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O2/header.stdout",
+          "stdout_sha256": "d9bc8888c9dbbb0d476d7737a63a532aa81e248e1be3e920cc493624cabc6d94",
+          "stderr": "evidence/crc32/O2/header.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sections",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-SW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O2/sections.stdout",
+          "stdout_sha256": "4fc255212d0c5100ea2ce0df562aeb407886e06efe119539bad8cc6f2419d69b",
+          "stderr": "evidence/crc32/O2/sections.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "symbols",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-sW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O2/symbols.stdout",
+          "stdout_sha256": "99c7d0eed9b938ca307d1106763364f2ae0c580321537958abf330b4940ab84d",
+          "stderr": "evidence/crc32/O2/symbols.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "disassembly",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-objdump",
+            "-d",
+            "-M",
+            "no-aliases,numeric",
+            "--disassemble=kernel",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O2/disassembly.stdout",
+          "stdout_sha256": "752510061e65347cf23d21f210aa61a9acdde76405552e076888e276c72ad395",
+          "stderr": "evidence/crc32/O2/disassembly.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "binutils-version",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O2/binutils-version.stdout",
+          "stdout_sha256": "6aca4321453ac381865f3d353ea7896b150c05026483cb9db0047eee6916723d",
+          "stderr": "evidence/crc32/O2/binutils-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "qemu-version",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O2/qemu-version.stdout",
+          "stdout_sha256": "7a5310081e4ea1a680e43666cc56dc89d770647ce40a4219bb0ca073ce367abd",
+          "stderr": "evidence/crc32/O2/qemu-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-normal",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/crc32/O2/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O2/case-normal.stdout",
+          "stdout_sha256": "179540d65d70f4782e60920d02ae47ef76edd45fa35b10003b489427b4e0a15a",
+          "stderr": "evidence/crc32/O2/case-normal.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-boundary",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/crc32/O2/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O2/case-boundary.stdout",
+          "stdout_sha256": "e448d9e1d498b6c9857bf93f42ead0db14f7dee3275eb6069cc4494ddb0e33bb",
+          "stderr": "evidence/crc32/O2/case-boundary.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-special",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/crc32/O2/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/O2/case-special.stdout",
+          "stdout_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "stderr": "evidence/crc32/O2/case-special.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "program_id": "crc32",
+      "optimization": "Os",
+      "elf_sha256": "38e901b7886195e6f7206b86b12b713d0590f28f9adbe5c3faca602b36a21cd2",
+      "elf_file_bytes": 621320,
+      "text_section_bytes": 329606,
+      "kernel_code_bytes": 54,
+      "kernel_static_instruction_count": 20,
+      "kernel_compressed_instruction_count": 13,
+      "dynamic_instruction_count": null,
+      "target_cycles": null,
+      "kernel_start": 67144,
+      "kernel_end": 67198,
+      "section_index": 4,
+      "unclassified_bytes": 0,
+      "instructions_16": 13,
+      "instructions_32": 7,
+      "commands": [
+        {
+          "name": "header",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-h",
+            "-A",
+            "-lW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/Os/header.stdout",
+          "stdout_sha256": "08dff10a26af61e47448d073dc8aaf77dcf93a970c621295365cf5bdc381c2c1",
+          "stderr": "evidence/crc32/Os/header.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sections",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-SW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/Os/sections.stdout",
+          "stdout_sha256": "30bae2be4c138c3a7117a4da5c11785e741095d3a5d46d3e021a9e215eb20d7d",
+          "stderr": "evidence/crc32/Os/sections.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "symbols",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-sW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/Os/symbols.stdout",
+          "stdout_sha256": "6f110edd2d3d80a45ce1e440d4323a0c4442126e649d4dee936a13cff91c673f",
+          "stderr": "evidence/crc32/Os/symbols.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "disassembly",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-objdump",
+            "-d",
+            "-M",
+            "no-aliases,numeric",
+            "--disassemble=kernel",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-9094e1a27c0d48c390fb02ae58986c06/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/Os/disassembly.stdout",
+          "stdout_sha256": "d98e335a5e1d319d8949bc62f185c885fcf7772049ee1c08fbec526d321a1a27",
+          "stderr": "evidence/crc32/Os/disassembly.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "binutils-version",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/Os/binutils-version.stdout",
+          "stdout_sha256": "6aca4321453ac381865f3d353ea7896b150c05026483cb9db0047eee6916723d",
+          "stderr": "evidence/crc32/Os/binutils-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "qemu-version",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/Os/qemu-version.stdout",
+          "stdout_sha256": "7a5310081e4ea1a680e43666cc56dc89d770647ce40a4219bb0ca073ce367abd",
+          "stderr": "evidence/crc32/Os/qemu-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-normal",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/crc32/Os/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/Os/case-normal.stdout",
+          "stdout_sha256": "179540d65d70f4782e60920d02ae47ef76edd45fa35b10003b489427b4e0a15a",
+          "stderr": "evidence/crc32/Os/case-normal.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-boundary",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/crc32/Os/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/Os/case-boundary.stdout",
+          "stdout_sha256": "e448d9e1d498b6c9857bf93f42ead0db14f7dee3275eb6069cc4494ddb0e33bb",
+          "stderr": "evidence/crc32/Os/case-boundary.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-special",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/crc32/Os/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/crc32/Os/case-special.stdout",
+          "stdout_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "stderr": "evidence/crc32/Os/case-special.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "program_id": "siphash",
+      "optimization": "O0",
+      "elf_sha256": "879fe7f64f87428fb0d27d1878b86d429092a5c561e2aa66b95446a74f637581",
+      "elf_file_bytes": 652768,
+      "text_section_bytes": 353276,
+      "kernel_code_bytes": 2374,
+      "kernel_static_instruction_count": 722,
+      "kernel_compressed_instruction_count": 257,
+      "dynamic_instruction_count": null,
+      "target_cycles": null,
+      "kernel_start": 66950,
+      "kernel_end": 69324,
+      "section_index": 4,
+      "unclassified_bytes": 0,
+      "instructions_16": 257,
+      "instructions_32": 465,
+      "commands": [
+        {
+          "name": "header",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-h",
+            "-A",
+            "-lW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O0/header.stdout",
+          "stdout_sha256": "192d984590288ebb5c16de72c7949bb0c82c2033c0aa86236166c357e4991755",
+          "stderr": "evidence/siphash/O0/header.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sections",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-SW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O0/sections.stdout",
+          "stdout_sha256": "1336b62ccff9843a08c723ec6926cde020a0566fd16e676c766f14a768e94df7",
+          "stderr": "evidence/siphash/O0/sections.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "symbols",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-sW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O0/symbols.stdout",
+          "stdout_sha256": "757220cedf773f15d9c9af0a0b3c31d4b1a08089e7fdb07ccf57b3fe4ffdf6cc",
+          "stderr": "evidence/siphash/O0/symbols.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "disassembly",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-objdump",
+            "-d",
+            "-M",
+            "no-aliases,numeric",
+            "--disassemble=kernel",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/O0/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O0/disassembly.stdout",
+          "stdout_sha256": "2de66e04120a6d362a057c53daa20485db089ac528452b14c4c8ce552e384de4",
+          "stderr": "evidence/siphash/O0/disassembly.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "binutils-version",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O0/binutils-version.stdout",
+          "stdout_sha256": "6aca4321453ac381865f3d353ea7896b150c05026483cb9db0047eee6916723d",
+          "stderr": "evidence/siphash/O0/binutils-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "qemu-version",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O0/qemu-version.stdout",
+          "stdout_sha256": "7a5310081e4ea1a680e43666cc56dc89d770647ce40a4219bb0ca073ce367abd",
+          "stderr": "evidence/siphash/O0/qemu-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-normal",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/siphash/O0/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O0/case-normal.stdout",
+          "stdout_sha256": "b6790f8ed6af4202151b6b8bc71a21fbd7d0b2c36de69d68fa3610c8137528b1",
+          "stderr": "evidence/siphash/O0/case-normal.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-boundary",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/siphash/O0/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O0/case-boundary.stdout",
+          "stdout_sha256": "ce7fced91215e68d0aae29c0b6bac3426d1bfe487074a6c50f8db49c52ba7d6c",
+          "stderr": "evidence/siphash/O0/case-boundary.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-special",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/siphash/O0/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O0/case-special.stdout",
+          "stdout_sha256": "149f060018b92a1e09961682f3fb32b77da291024791f519e900c905d10ee60f",
+          "stderr": "evidence/siphash/O0/case-special.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "program_id": "siphash",
+      "optimization": "O2",
+      "elf_sha256": "32769ac07860dff2a945dd92d639dd66d345c613b06e1f3faeb308e78dbf5d45",
+      "elf_file_bytes": 652672,
+      "text_section_bytes": 351626,
+      "kernel_code_bytes": 1124,
+      "kernel_static_instruction_count": 342,
+      "kernel_compressed_instruction_count": 122,
+      "dynamic_instruction_count": null,
+      "target_cycles": null,
+      "kernel_start": 67180,
+      "kernel_end": 68304,
+      "section_index": 4,
+      "unclassified_bytes": 0,
+      "instructions_16": 122,
+      "instructions_32": 220,
+      "commands": [
+        {
+          "name": "header",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-h",
+            "-A",
+            "-lW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O2/header.stdout",
+          "stdout_sha256": "0e42eaf2d5cf3f39a294eb6a902419728910090a4fe2d2f7f2435a5768b3af3e",
+          "stderr": "evidence/siphash/O2/header.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sections",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-SW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O2/sections.stdout",
+          "stdout_sha256": "686d7aeaf514c34101ff9695b9045a9f804c0fead6ef4b59438a208c9a9b51d8",
+          "stderr": "evidence/siphash/O2/sections.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "symbols",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-sW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O2/symbols.stdout",
+          "stdout_sha256": "166b5f85f6593eb4b4a8aab435e6a2339a9b16c6c9bad62bab3043fc9bbfd126",
+          "stderr": "evidence/siphash/O2/symbols.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "disassembly",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-objdump",
+            "-d",
+            "-M",
+            "no-aliases,numeric",
+            "--disassemble=kernel",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/O2/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O2/disassembly.stdout",
+          "stdout_sha256": "b0428faa641e92d683c5138e58635269b9aa293a30d057e36efe2272b54e712d",
+          "stderr": "evidence/siphash/O2/disassembly.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "binutils-version",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O2/binutils-version.stdout",
+          "stdout_sha256": "6aca4321453ac381865f3d353ea7896b150c05026483cb9db0047eee6916723d",
+          "stderr": "evidence/siphash/O2/binutils-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "qemu-version",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O2/qemu-version.stdout",
+          "stdout_sha256": "7a5310081e4ea1a680e43666cc56dc89d770647ce40a4219bb0ca073ce367abd",
+          "stderr": "evidence/siphash/O2/qemu-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-normal",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/siphash/O2/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O2/case-normal.stdout",
+          "stdout_sha256": "b6790f8ed6af4202151b6b8bc71a21fbd7d0b2c36de69d68fa3610c8137528b1",
+          "stderr": "evidence/siphash/O2/case-normal.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-boundary",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/siphash/O2/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O2/case-boundary.stdout",
+          "stdout_sha256": "ce7fced91215e68d0aae29c0b6bac3426d1bfe487074a6c50f8db49c52ba7d6c",
+          "stderr": "evidence/siphash/O2/case-boundary.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-special",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/siphash/O2/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/O2/case-special.stdout",
+          "stdout_sha256": "149f060018b92a1e09961682f3fb32b77da291024791f519e900c905d10ee60f",
+          "stderr": "evidence/siphash/O2/case-special.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "program_id": "siphash",
+      "optimization": "Os",
+      "elf_sha256": "334769c96449d9c2386c9d98da15adf456283a46156f92c67c1f1c9f63c84638",
+      "elf_file_bytes": 652672,
+      "text_section_bytes": 351666,
+      "kernel_code_bytes": 1170,
+      "kernel_static_instruction_count": 366,
+      "kernel_compressed_instruction_count": 147,
+      "dynamic_instruction_count": null,
+      "target_cycles": null,
+      "kernel_start": 67172,
+      "kernel_end": 68342,
+      "section_index": 4,
+      "unclassified_bytes": 0,
+      "instructions_16": 147,
+      "instructions_32": 219,
+      "commands": [
+        {
+          "name": "header",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-h",
+            "-A",
+            "-lW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/Os/header.stdout",
+          "stdout_sha256": "2c37d95d22ea30abab1e490dcdbe45a5f71442b6b0ba24e3c5c2df7b0d047715",
+          "stderr": "evidence/siphash/Os/header.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sections",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-SW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/Os/sections.stdout",
+          "stdout_sha256": "ac6bc2a6f3cbc9d667d0daca987852fa3c00f4c281247ed0fa45878ad5ee192c",
+          "stderr": "evidence/siphash/Os/sections.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "symbols",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "-sW",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/Os/symbols.stdout",
+          "stdout_sha256": "7122f572963a6a18d10fcf184334189148b21390f04512ee6ce4459897d63034",
+          "stderr": "evidence/siphash/Os/symbols.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "disassembly",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-objdump",
+            "-d",
+            "-M",
+            "no-aliases,numeric",
+            "--disassemble=kernel",
+            "/home/runner/work/riscv-team-project/riscv-team-project/original/evaluation-96add3de45344eb98bcec357f0aa5bbb/experiments/exec-a3992cca7b514eb59e457e26b8046105/Os/program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/Os/disassembly.stdout",
+          "stdout_sha256": "7319dc02ffe40745129085a931308b38c4234fce334d5c4c73451823deceaa89",
+          "stderr": "evidence/siphash/Os/disassembly.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "binutils-version",
+          "argv": [
+            "/usr/bin/riscv64-linux-gnu-readelf",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/Os/binutils-version.stdout",
+          "stdout_sha256": "6aca4321453ac381865f3d353ea7896b150c05026483cb9db0047eee6916723d",
+          "stderr": "evidence/siphash/Os/binutils-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "qemu-version",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "--version"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/Os/qemu-version.stdout",
+          "stdout_sha256": "7a5310081e4ea1a680e43666cc56dc89d770647ce40a4219bb0ca073ce367abd",
+          "stderr": "evidence/siphash/Os/qemu-version.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-normal",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/siphash/Os/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/Os/case-normal.stdout",
+          "stdout_sha256": "b6790f8ed6af4202151b6b8bc71a21fbd7d0b2c36de69d68fa3610c8137528b1",
+          "stderr": "evidence/siphash/Os/case-normal.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-boundary",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/siphash/Os/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/Os/case-boundary.stdout",
+          "stdout_sha256": "ce7fced91215e68d0aae29c0b6bac3426d1bfe487074a6c50f8db49c52ba7d6c",
+          "stderr": "evidence/siphash/Os/case-boundary.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "case-special",
+          "argv": [
+            "/usr/bin/qemu-riscv64",
+            "-cpu",
+            "rv64",
+            "/home/runner/work/riscv-team-project/riscv-team-project/artifacts/sjs-review/evidence/siphash/Os/reviewed-program.elf"
+          ],
+          "status": "completed",
+          "exit_code": 0,
+          "stdout": "evidence/siphash/Os/case-special.stdout",
+          "stdout_sha256": "149f060018b92a1e09961682f3fb32b77da291024791f519e900c905d10ee60f",
+          "stderr": "evidence/siphash/Os/case-special.stderr",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "program_id": "base58",
+      "candidate_profile": "O0",
+      "delta_text_bytes": 616,
+      "delta_kernel_bytes": 276,
+      "quantity_component_bytes": 134,
+      "width_component_bytes": 142,
+      "outside_kernel_delta_bytes": 340,
+      "r001": "verified",
+      "r002": "verified"
+    },
+    {
+      "program_id": "base58",
+      "candidate_profile": "Os",
+      "delta_text_bytes": -96,
+      "delta_kernel_bytes": -70,
+      "quantity_component_bytes": -42,
+      "width_component_bytes": -28,
+      "outside_kernel_delta_bytes": -26,
+      "r001": "verified",
+      "r002": "verified"
+    },
+    {
+      "program_id": "crc32",
+      "candidate_profile": "O0",
+      "delta_text_bytes": 142,
+      "delta_kernel_bytes": 92,
+      "quantity_component_bytes": 54,
+      "width_component_bytes": 38,
+      "outside_kernel_delta_bytes": 50,
+      "r001": "verified",
+      "r002": "verified"
+    },
+    {
+      "program_id": "crc32",
+      "candidate_profile": "Os",
+      "delta_text_bytes": -16,
+      "delta_kernel_bytes": -2,
+      "quantity_component_bytes": -2,
+      "width_component_bytes": 0,
+      "outside_kernel_delta_bytes": -14,
+      "r001": "verified",
+      "r002": "verified"
+    },
+    {
+      "program_id": "siphash",
+      "candidate_profile": "O0",
+      "delta_text_bytes": 1650,
+      "delta_kernel_bytes": 1250,
+      "quantity_component_bytes": 760,
+      "width_component_bytes": 490,
+      "outside_kernel_delta_bytes": 400,
+      "r001": "verified",
+      "r002": "verified"
+    },
+    {
+      "program_id": "siphash",
+      "candidate_profile": "Os",
+      "delta_text_bytes": 40,
+      "delta_kernel_bytes": 46,
+      "quantity_component_bytes": 48,
+      "width_component_bytes": -2,
+      "outside_kernel_delta_bytes": -6,
+      "r001": "verified",
+      "r002": "verified"
+    }
+  ],
+  "rerun_cases": 27,
+  "completed_at": "2026-11-28T11:15:17.381212+00:00"
+}
