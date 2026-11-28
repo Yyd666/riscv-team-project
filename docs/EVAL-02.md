@@ -6,6 +6,7 @@
 
 - 批次：`evaluation-983aea1413b94bad87e6c4ea1d38837e`
 - 实现提交：`bfe376b82bab55cbfd974a14fe83cddb23ee06a4`
+- 分支基线：PR #41 head `f7b8d84`；main 已合并 PR #41（`3d63c07`），本分支已合并 main，PR diff 只含 EVAL-02。
 - 来源候选、排除理由、许可证原文和适配策略：[evaluation/external/README.md](../evaluation/external/README.md)
 - 生成时间：2026-11-28T09:09:11.215300Z
 - `acceptance_ready`：`false`；`human_identity_verified`：`false`；`official_upload_verified`：`false`
