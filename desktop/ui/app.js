@@ -193,8 +193,8 @@ async function pollRun() {
       els.runLog.textContent = status.log;
       els.runLog.scrollTop = els.runLog.scrollHeight;
     }
-    if (status.status === "running") {
-      els.runStatus.textContent = "运行中…";
+    if (["running", "cancelling"].includes(status.status)) {
+      els.runStatus.textContent = status.status === "cancelling" ? "正在取消并清理进程…" : "运行中…";
       setTimeout(pollRun, 1000);
       return;
     }
@@ -229,14 +229,17 @@ async function pollRun() {
 async function cancelRun() {
   if (!state.runJob) return;
   try {
-    await api().cancel_run(state.runJob);
-    els.runStatus.textContent = "正在取消…";
+    const result = await api().cancel_run(state.runJob);
+    if (!result || !result.ok) throw new Error(result?.error || "取消失败");
+    els.runStatus.textContent = "正在取消并清理进程…";
   } catch (error) {
     toast(`取消失败：${error.message || error}`, true);
   }
 }
 
 function showError(error) {
+  els.chips.replaceChildren();
+  els.subtitle.textContent = "报告校验失败；不显示未经核验的推荐或通过率";
   els.loading.hidden = true;
   els.empty.hidden = true;
   els.frame.hidden = true;
@@ -260,10 +263,12 @@ function renderChips(item) {
   els.chips.replaceChildren();
   const chips = [];
   if (item.selection) chips.push([`推荐 ${item.selection}`, "accent"]);
-  if (item.cases_total) chips.push([`用例 ${item.cases_passed}/${item.cases_total}`, item.cases_passed === item.cases_total ? "accent" : ""]);
+  if (item.cases_total) chips.push([`用例执行 ${item.cases_passed}/${item.cases_total}`, item.cases_passed === item.cases_total && item.configurations_passed === item.configurations_total ? "accent" : ""]);
+  if (item.configurations_total) chips.push([`配置 ${item.configurations_passed}/${item.configurations_total}`, ""]);
   if (Number.isFinite(item.text_section_bytes)) chips.push([`.text ${formatBytes(item.text_section_bytes)} B`, ""]);
   if (item.attribution_count) chips.push([`${item.attribution_count} 个归因 sidecar`, ""]);
   if (item.is_mock) chips.push(["合成数据", ""]);
+  if (item.snapshot) chips.push(["历史快照 · 当前证据未重验", ""]);
   for (const [label, kind] of chips) {
     const chip = document.createElement("span");
     chip.className = "chip" + (kind ? ` ${kind}` : "");
@@ -280,9 +285,10 @@ function updateHeader(item) {
     .join(" · ");
   const facts = [];
   if (item.selection) facts.push(`推荐 ${item.selection}`);
-  if (item.cases_total) facts.push(`用例 ${item.cases_passed}/${item.cases_total}`);
+  if (item.cases_total) facts.push(`用例执行 ${item.cases_passed}/${item.cases_total}（已执行${item.cases_executed}次）`);
   if (Number.isFinite(item.text_section_bytes)) facts.push(`.text ${formatBytes(item.text_section_bytes)} B`);
-  els.subtitle.textContent = facts.length ? `${facts.join(" · ")} · 只读结果校验` : `${status || "无配置状态"} · 只读结果校验`;
+  const scope = item.snapshot ? "历史快照 · 当前证据未重验" : "本次读取已核验 · 证据范围见报告";
+  els.subtitle.textContent = `${facts.length ? facts.join(" · ") : status || "无配置状态"} · ${scope}`;
   renderChips(item);
 }
 
@@ -336,7 +342,7 @@ function renderCatalog() {
       name.textContent = pretty(item.display || item.id);
       const badge = document.createElement("span");
       badge.className = `badge ${item.is_mock ? "mock" : "real"}`;
-      badge.textContent = item.is_mock ? "演示" : "真实";
+      badge.textContent = item.is_mock ? "演示" : item.snapshot ? "历史快照" : "记录";
       row.append(name, badge);
 
       const meta = document.createElement("div");
@@ -383,7 +389,9 @@ async function selectExperiment(id, force = false) {
   setActive(id);
   const activeCard = [...els.groups.querySelectorAll(".exp-card")].find((card) => card.dataset.id === id);
   if (activeCard) activeCard.scrollIntoView({ block: "nearest" });
-  updateHeader(item);
+  els.title.textContent = pretty(item.display || item.id);
+  els.subtitle.textContent = "正在校验报告…";
+  els.chips.replaceChildren();
   clearError();
   els.empty.hidden = true;
   els.frame.hidden = true;
@@ -397,6 +405,7 @@ async function selectExperiment(id, force = false) {
       showError(result && result.error ? result.error : "报告生成失败");
       return;
     }
+    updateHeader(result.item || item);
     els.frame.onload = () => {
       els.loading.hidden = true;
       setBusy(false);
@@ -419,8 +428,15 @@ async function refreshCatalog() {
     renderCatalog();
     const selected = state.selected && state.catalog.experiments.find((item) => item.id === state.selected);
     if (selected) {
-      updateHeader(selected);
-      setActive(selected.id);
+      await selectExperiment(selected.id);
+    } else if (state.selected) {
+      state.selected = null;
+      els.title.textContent = "请选择有效实验";
+      els.subtitle.textContent = "原记录已移除或校验失败，请重新选择";
+      els.chips.replaceChildren();
+      els.frame.hidden = true;
+      els.empty.hidden = false;
+      setBusy(false);
     }
     setStatus(`已刷新 · ${state.catalog.count} 个实验`);
     toast(`实验列表已刷新（${state.catalog.count}）`);
@@ -440,14 +456,14 @@ async function boot() {
     await loadBenchmarks();
     const env = await api().environment();
     if (state.catalog.portable) {
-      setStatus("便携模式 · 15 个预生成结果");
+      setStatus(`历史快照模式 · ${state.catalog.count} 个结果`);
     }
     if (!env.run_ready) {
       els.runOpen.disabled = true;
-      els.runOpen.title = `需要 WSL2 ${env.distro} 和 RISC-V 工具链`;
-      setStatus(`${state.catalog.portable ? "便携模式" : "浏览模式"} · 运行实验需要 WSL2`);
+      els.runOpen.title = env.message || `需要 WSL2 ${env.distro} 和 RISC-V 工具链`;
+      setStatus(env.message || "浏览模式 · 执行环境不可用");
     }
-    const first = state.catalog.experiments.find((item) => item.id === "dot_i32") || state.catalog.experiments[0];
+    const first = state.catalog.experiments.find((item) => item.id === state.catalog.initial_selection) || state.catalog.experiments.find((item) => item.id === "dot_i32") || state.catalog.experiments[0];
     if (first) selectExperiment(first.id);
   } catch (error) {
     setStatus("本地 API 连接失败");
@@ -471,7 +487,7 @@ function previewMode() {
     ],
     experiments: ids.map(([id, group, group_label]) => ({
       id, group, group_label, profiles: ["O0", "O2", "Os"], statuses: { O0: "passed", O2: "passed", Os: "passed" },
-      selection: "Os", attribution_count: 2, is_mock: false,
+      selection: "Os", attribution_count: 2, is_mock: true,
     })),
   };
   state.booted = true;

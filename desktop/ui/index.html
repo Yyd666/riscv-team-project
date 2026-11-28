@@ -52,7 +52,7 @@
       <div class="local-dot"></div>
       <div>
         <strong>本地只读模式</strong>
-        <span>不访问网络 · 不重新执行 QEMU</span>
+        <span>浏览结果只读 · 运行另建实验</span>
       </div>
     </div>
   </aside>
@@ -141,7 +141,7 @@
       <li><strong>校验</strong><span>用 QEMU 跑登记输入，stdout 与预期不一致的配置不参与推荐。</span></li>
       <li><strong>称重</strong><span>比较完整 .text、目标函数 kernel、16/32 位编码和函数外代码。</span></li>
       <li><strong>归因</strong><span>R001 解释指令数量/编码组成，R002 区分 kernel 与函数外差额。</span></li>
-      <li><strong>推荐</strong><span>只选择通过正确性检查且完整 .text 最小的配置；平局按登记顺序。</span></li>
+      <li><strong>推荐</strong><span>只选择通过正确性检查且完整 .text 最小的配置；平局按 O2 → Os → O0。</span></li>
     </ol>
     <p class="modal-note">可以浏览预生成结果，也可以点击“打开本地文件夹分析”读取本机包含 <code>result.json</code> 的实验目录。页面只读，不上传文件。</p>
     <div class="modal-actions">
@@ -159,7 +159,7 @@
       </div>
       <button id="run-close" class="icon-button" type="button" title="关闭" aria-label="关闭">×</button>
     </div>
-    <p class="modal-note">通过 WSL2 <code>Ubuntu-Dev</code> 调用真实 RISC-V GCC + QEMU。运行期间可以查看日志；结果会写入 <code>artifacts/desktop-runs/</code>。</p>
+    <p class="modal-note">通过已核验的 Linux / WSL2 环境调用真实 RISC-V GCC + QEMU。运行期间可以查看日志；结果会写入 <code>artifacts/desktop-runs/</code>。</p>
     <div class="run-form">
       <label class="field">
         <span>程序</span>
@@ -184,4 +184,3 @@
 <script src="app.js"></script>
 </body>
 </html>
-

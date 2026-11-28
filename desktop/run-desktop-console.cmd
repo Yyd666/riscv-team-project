@@ -1,5 +1,3 @@
 @echo off
-setlocal
-cd /d "%~dp0.."
-".venv-foundation\Scripts\python.exe" "desktop\app.py" %*
-pause
+call "%~dp0..\Start-Desktop.cmd" --console %*
+exit /b %ERRORLEVEL%

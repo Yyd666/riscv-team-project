@@ -12,16 +12,9 @@ import hashlib
 import json
 import re
 import os
-import shlex
-import shutil
-import subprocess
 import sys
-import threading
-import time
-import traceback
 import uuid
 import webbrowser
-from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -29,12 +22,13 @@ ROOT = Path(__file__).resolve().parents[1]
 UI = Path(__file__).resolve().parent / "ui" / "index.html"
 CACHE = ROOT / "artifacts" / "desktop-cache"
 RUN_ROOT = ROOT / "artifacts" / "desktop-runs"
-CORPUS = ROOT / "evaluation" / "corpus.json"
 PORTABLE_CATALOG = Path(__file__).resolve().parent / "portable-catalog.json"
-WSL_DISTRO = "Ubuntu-Dev"
-_PROFILE_CHOICES = ("O0", "O2", "Os")
-_RUN_LOCK = threading.Lock()
-_RUNS: dict[str, dict] = {}
+# Direct-script, module and packaged launchers all resolve the same trusted source root.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from desktop.data import (metadata, read_result as _read_result, read_text,
+                          snapshot, view_payload)
+from desktop.runtime import Runs, environment as check_environment
 
 # 让内嵌报告从属于桌面外壳；报告有严格 CSP，因此把这段固定样式计入哈希白名单。
 EMBED_CSS = """
@@ -43,7 +37,7 @@ main{margin-left:0!important;max-width:none!important;padding:0 28px 28px!import
 .topbar{display:none!important}
 #overview > .eyebrow, #overview .title-row, .eyebrow{display:none!important}
 #overview{margin-top:0!important}
-#overview .notice, #overview .experiment-line, #evidence, footer{display:none!important}
+#overview .experiment-line, #evidence, footer{display:none!important}
 section{margin-top:20px!important}
 """
 
@@ -75,68 +69,39 @@ GROUPS = (
 )
 
 
-def _read_result(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _experiment(path: Path, group: dict, *, display: str | None = None,
-                item_id: str | None = None) -> dict | None:
+def _experiment(path: Path, group: dict, *, display=None, item_id=None):
     try:
-        data = _read_result(path)
+        item = metadata(_read_result(path), path, group, display=display, item_id=item_id)
     except (OSError, ValueError):
         return None
-    program = str(data.get("benchmark_id") or path.parent.name)
-    variants = data.get("variants") or []
-    profiles = [str(v.get("optimization", "?")) for v in variants]
-    statuses = {str(v.get("optimization", "?")): str(v.get("status", "?")) for v in variants}
-    ui_dir = group.get("ui")
-    ui = ui_dir / f"{program}.html" if ui_dir else None
-    selection = (data.get("selection") or {}).get("optimization")
-    selected = next((v for v in variants if v.get("optimization") == selection), None)
-    selected_metrics = (selected or {}).get("metrics") or {}
-    all_runs = [run for variant in variants for run in (variant.get("runs") or [])]
-    o2 = next((v for v in variants if v.get("optimization") == "O2"), None)
-    o2_text = ((o2 or {}).get("metrics") or {}).get("text_section_bytes")
-    text_bytes = selected_metrics.get("text_section_bytes")
-    compare_delta = text_bytes - o2_text if isinstance(text_bytes, int) and isinstance(o2_text, int) else None
-    return {
-        "id": item_id or program,
-        "display": display or program.replace("_", " "),
-        "program": program,
-        "group": group["key"],
-        "group_label": group["label"],
-        "experiment_id": data.get("experiment_id", ""),
-        "is_mock": bool(data.get("is_mock", False)),
-        "created_at": data.get("created_at", ""),
-        "profiles": profiles,
-        "statuses": statuses,
-        "selection": selection,
-        "text_section_bytes": text_bytes,
-        "kernel_code_bytes": selected_metrics.get("kernel_code_bytes"),
-        "instruction_count": selected_metrics.get("kernel_static_instruction_count"),
-        "compressed_instruction_count": selected_metrics.get("kernel_compressed_instruction_count"),
-        "cases_total": len(all_runs),
-        "cases_passed": sum(1 for run in all_runs if run.get("status") == "passed"),
-        "compare_delta": compare_delta,
-        "attribution_count": len(list((path.parent / "attribution").glob("*/attribution.json"))),
-        "result_path": str(path),
-        "ui_path": str(ui) if ui is not None and ui.is_file() else "",
-    }
+    return item
 
 
-# 把 Windows 路径转换成 WSL2 可执行的 /mnt/<盘符>/... 路径
-def _linux_path(path: Path) -> str:
-    path = path.resolve()
-    if sys.platform != "win32":
-        return str(path)
-    drive = path.drive.rstrip(":").lower()
-    return "/mnt/" + drive + "/" + "/".join(path.parts[1:])
+SNAPSHOT_SCRIPT = """(() => {
+  const note = document.getElementById('notice');
+  note.textContent = '历史快照：未重验当前原始ELF与归因证据；图表仅表示生成时记录。';
+  note.classList.add('warn');
+  const fix = () => {
+    const status = document.getElementById('pair-status');
+    status.textContent = status.textContent.replace('归因文件与当前证据已重验', '历史归因快照：当前证据未重验');
+  };
+  fix();
+  document.getElementById('pair-select').addEventListener('change', fix);
+})();"""
+
+
+def _snapshot_html(html):
+    digest = base64.b64encode(hashlib.sha256(SNAPSHOT_SCRIPT.encode('utf-8')).digest()).decode('ascii')
+    html = re.sub(r'(script-src\s+)([^;\"]+)',
+                  lambda m: m[0] + " 'sha256-" + digest + "'", html, count=1)
+    return html.replace('</body>', '<script>' + SNAPSHOT_SCRIPT + '</script></body>', 1)
 
 
 class Api:
     def __init__(self) -> None:
         self._catalog: dict = {}
         self._local_items: list[dict] = []
+        self._runs = Runs(ROOT, RUN_ROOT)
         self.refresh()
 
     def choose_folder(self) -> str | None:
@@ -192,137 +157,34 @@ class Api:
         return {"ok": True, "item": item, "found": len(valid)}
 
     def environment(self) -> dict:
-        wsl = shutil.which("wsl.exe") or shutil.which("wsl")
-        return {"wsl": bool(wsl), "distro": WSL_DISTRO, "run_ready": bool(wsl)}
+        return {k: v for k, v in check_environment(ROOT).items() if not k.startswith('_')}
 
     def benchmarks(self) -> list[dict]:
+        from backend.app.execution.engine import _load_assets
+        from backend.app.execution_types import ExecutionError
         try:
-            data = json.loads(CORPUS.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            _, manifest, _, _ = _load_assets(ROOT)
+        except (OSError, ValueError, ExecutionError):
             return []
-        return [
-            {
-                "id": str(entry["program_id"]),
-                "family": str(entry.get("family", "")),
-                "split": str(entry.get("split", "")),
-            }
-            for entry in data.get("entries", [])
-        ]
+        return [{"id": row["id"], "family": "CLI登记样例", "split": "development"}
+                for row in manifest['benchmarks']]
 
-    # 校验登记程序和档位后，在后台线程启动 WSL2 真实编译/QEMU 任务
     def start_run(self, benchmark: str, profiles: list[str]) -> dict:
-        targets = {item["id"] for item in self.benchmarks()}
-        if benchmark not in targets:
-            return {"ok": False, "error": f"未登记的程序：{benchmark}"}
-        profiles = [str(item) for item in profiles]
-        if not profiles or len(set(profiles)) != len(profiles) or any(
-            item not in _PROFILE_CHOICES for item in profiles
-        ):
-            return {"ok": False, "error": "优化档位必须是 O0/O2/Os 的非空组合"}
-        wsl = shutil.which("wsl.exe") or shutil.which("wsl")
-        if not wsl:
-            return {"ok": False, "error": "找不到 wsl.exe；运行实验需要 WSL2"}
-        run_name = f"{benchmark}-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
-        run_dir = RUN_ROOT / run_name
-        try:
-            run_dir.mkdir(parents=True)
-        except OSError as error:
-            return {"ok": False, "error": str(error)}
-        linux_root = _linux_path(ROOT)
-        linux_run = _linux_path(run_dir)
-        command = (
-            f"cd {shlex.quote(linux_root)} && exec python3 -m optipilot run "
-            f"--benchmark {shlex.quote(benchmark)} "
-            f"--optimizations {' '.join(profiles)} "
-            f"--output {shlex.quote(linux_run)}"
-        )
-        argv = [wsl, "-d", WSL_DISTRO, "--", "bash", "-lc", command]
-        try:
-            process = subprocess.Popen(
-                argv,
-                cwd=str(ROOT),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                bufsize=1,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-        except OSError as error:
-            return {"ok": False, "error": str(error)}
-        job_id = uuid.uuid4().hex
-        record = {
-            "process": process,
-            "status": "running",
-            "exit_code": None,
-            "run_dir": str(run_dir),
-            "result_path": None,
-            "command": " ".join(argv),
-            "log": deque(maxlen=600),
-        }
-        with _RUN_LOCK:
-            _RUNS[job_id] = record
-        threading.Thread(target=self._watch_run, args=(job_id,), daemon=True).start()
-        return {"ok": True, "job_id": job_id, "run_dir": str(run_dir), "command": command}
-
-    def _watch_run(self, job_id: str) -> None:
-        with _RUN_LOCK:
-            record = _RUNS.get(job_id)
-        if not record:
-            return
-        process = record["process"]
-        try:
-            if process.stdout is not None:
-                for line in process.stdout:
-                    with _RUN_LOCK:
-                        record["log"].append(line.rstrip())
-            code = process.wait()
-        except OSError as error:
-            with _RUN_LOCK:
-                record["status"] = "failed"
-                record["log"].append(f"process error: {error}")
-            return
-        result_path = None
-        try:
-            candidates = sorted(Path(record["run_dir"]).rglob("result.json"))
-            if candidates:
-                result_path = str(candidates[0])
-        except OSError:
-            pass
-        with _RUN_LOCK:
-            record["exit_code"] = code
-            record["result_path"] = result_path
-            record["status"] = "completed" if code == 0 else "failed"
-            if code == 0 and result_path:
-                record["log"].append(f"result={result_path}")
+        if (not isinstance(benchmark, str) or not isinstance(profiles, list)
+                or not profiles or any(type(p) is not str for p in profiles)
+                or len(profiles) != len(set(profiles))
+                or any(p not in ('O0', 'O2', 'Os') for p in profiles)):
+            return {"ok": False, "error": "程序和O0/O2/Os档位参数无效"}
+        return self._runs.start(benchmark, profiles)
 
     def run_status(self, job_id: str) -> dict:
-        with _RUN_LOCK:
-            record = _RUNS.get(job_id)
-            if not record:
-                return {"ok": False, "error": "未知运行任务"}
-            return {
-                "ok": True,
-                "status": record["status"],
-                "exit_code": record["exit_code"],
-                "run_dir": record["run_dir"],
-                "result_path": record["result_path"],
-                "log": "\n".join(list(record["log"])[-160:]),
-            }
+        return self._runs.status(job_id)
 
     def cancel_run(self, job_id: str) -> dict:
-        with _RUN_LOCK:
-            record = _RUNS.get(job_id)
-            if not record:
-                return {"ok": False, "error": "未知运行任务"}
-            process = record["process"]
-            record["status"] = "cancelled"
-        try:
-            process.terminate()
-        except OSError as error:
-            return {"ok": False, "error": str(error)}
-        return {"ok": True, "status": "cancelled"}
+        return self._runs.cancel(job_id)
+
+    def shutdown(self):
+        self._runs.shutdown()
 
     def refresh(self) -> dict:
         groups = []
@@ -371,8 +233,14 @@ class Api:
             "count": len(desktop_entries),
             "batch": str(RUN_ROOT),
         })
-        for item in self._local_items:
-            experiments.append(item)
+        refreshed_local = []
+        for old in self._local_items:
+            item = _experiment(Path(old['result_path']), {"key": "local", "label": "本地文件夹"},
+                               display=old['display'], item_id=old['id'])
+            if item:
+                refreshed_local.append(item)
+                experiments.append(item)
+        self._local_items = refreshed_local
         groups.append({
             "key": "local",
             "label": "本地文件夹",
@@ -384,19 +252,26 @@ class Api:
         has_registered = any(item["group"] in ("m2", "eval-02") for item in experiments)
         if not has_registered and PORTABLE_CATALOG.is_file():
             try:
-                portable = json.loads(PORTABLE_CATALOG.read_text(encoding="utf-8"))
+                portable = json.loads(read_text(PORTABLE_CATALOG))
+                if not isinstance(portable, dict) or not isinstance(portable.get('experiments'), list):
+                    raise ValueError('便携清单必须包含实验列表')
                 for raw in portable.get("experiments", []):
-                    ui = ROOT / raw["ui_path"]
-                    if not ui.is_file():
+                    if not isinstance(raw, dict) or raw.get('group') not in ('m2', 'eval-02'):
                         continue
-                    if any(existing["id"] == raw["id"] for existing in experiments):
+                    if not isinstance(raw.get('id'), str) or not isinstance(raw.get('ui_path'), str):
                         continue
-                    item = dict(raw)
-                    item["ui_path"] = str(ui)
-                    item["result_path"] = ""
-                    item["portable"] = True
+                    ui = (ROOT / raw['ui_path']).resolve()
+                    if not ui.is_relative_to(ROOT) or ui.suffix.lower() != '.html' or not ui.is_file():
+                        continue
+                    data = snapshot(ui)
+                    group = next(g for g in groups if g['key'] == raw['group'])
+                    item = metadata(data['experiment'], None, group, item_id=raw['id'])
+                    if any(existing['id'] == item['id'] for existing in experiments):
+                        continue
+                    item.update(ui_path=str(ui), source_ui_path=str(ui),
+                                attribution_count=len(data['attributions']))
                     experiments.append(item)
-            except (OSError, ValueError):
+            except (OSError, ValueError, KeyError, TypeError):
                 pass
             for group in groups:
                 if group["key"] in ("m2", "eval-02"):
@@ -421,49 +296,44 @@ class Api:
         return None
 
     def _generate(self, item: dict) -> dict:
-        from backend.app.reporting.viewer import write_view
-
-        CACHE.mkdir(parents=True, exist_ok=True)
-        safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{item['group']}-{item['id']}-{int(time.time() * 1000)}")
-        output = CACHE / f"{safe}.html"
+        from backend.app.reporting.viewer import write_view, render_view
+        output = None
         try:
-            write_view(Path(item["result_path"]), output)
-            html = _embed_html(output.read_text(encoding="utf-8"))
-        except Exception as error:  # noqa: BLE001 - surface a useful desktop error
-            return {
-                "ok": False,
-                "error": f"{type(error).__name__}: {error}",
-                "traceback": traceback.format_exc(limit=4),
-                "id": item["id"],
-            }
-        item["ui_path"] = str(output)
-        return {
-            "ok": True,
-            "generated": True,
-            "id": item["id"],
-            "path": str(output),
-            "html": html,
-            "bytes": len(html.encode("utf-8")),
-        }
+            CACHE.mkdir(parents=True, exist_ok=True)
+            output = CACHE / (uuid.uuid4().hex + '.html')
+            if item.get('portable'):
+                data = snapshot(Path(item.get('source_ui_path') or item['ui_path']))
+                html = _snapshot_html(render_view(data))
+                with output.open('x', encoding='utf-8') as stream:
+                    stream.write(html)
+                path = None
+            else:
+                # Never trust a cached page to validate a live experiment.
+                write_view(Path(item['result_path']), output)
+                html = read_text(output)
+                data = view_payload(html)
+                path = Path(item['result_path'])
+            current = metadata(data['experiment'], path,
+                {'key': item['group'], 'label': item['group_label']},
+                item_id=item['id'], display=item['display'])
+            current.update(ui_path=str(output), attribution_count=len(data['attributions']),
+                result_sha256=data['result_sha256'],
+                validation_scope='historical_snapshot' if item.get('portable') else 'current_record_and_supplied_evidence',
+                snapshot=bool(item.get('portable')))
+            if item.get('portable'):
+                current['source_ui_path'] = item.get('source_ui_path') or item['ui_path']
+            item.update(current)
+            return {'ok': True, 'generated': True, 'id': item['id'], 'path': str(output),
+                    'html': _embed_html(html), 'bytes': len(html.encode('utf-8')), 'item': dict(current)}
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            if output:
+                output.unlink(missing_ok=True)
+            return {'ok': False, 'error': f'{type(error).__name__}: {error}', 'id': item['id']}
 
     def report(self, experiment_id: str, force: bool = False) -> dict:
         item = self._find(experiment_id)
         if item is None:
-            return {"ok": False, "error": f"unknown experiment: {experiment_id}"}
-        path = Path(item["ui_path"]) if item.get("ui_path") else None
-        if path is not None and path.is_file() and (not force or item.get("portable")):
-            try:
-                html = _embed_html(path.read_text(encoding="utf-8"))
-            except OSError as error:
-                return {"ok": False, "error": str(error)}
-            return {
-                "ok": True,
-                "generated": False,
-                "id": item["id"],
-                "path": str(path),
-                "html": html,
-                "bytes": len(html.encode("utf-8")),
-            }
+            return {'ok': False, 'error': f'unknown experiment: {experiment_id}'}
         return self._generate(item)
 
     def open_in_browser(self, experiment_id: str) -> dict:
@@ -501,8 +371,13 @@ class Api:
         return {"ok": True, "path": str(ROOT)}
 
 
-def smoke() -> int:
+def smoke(experiment: Path | None = None) -> int:
     api = Api()
+    if experiment is not None:
+        added = api.analyze_folder(str(experiment.resolve().parent))
+        if not added.get("ok"):
+            print(added["error"], file=sys.stderr)
+            return 2
     catalog = api.catalog()
     print(json.dumps({
         "count": catalog["count"],
@@ -512,7 +387,7 @@ def smoke() -> int:
     if not catalog["experiments"]:
         print("no experiments discovered", file=sys.stderr)
         return 2
-    first = catalog["experiments"][0]["id"]
+    first = added['item']['id'] if experiment is not None else catalog["experiments"][0]["id"]
     result = api.report(first)
     print(json.dumps({
         "report_id": first,
@@ -526,17 +401,21 @@ def smoke() -> int:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true", help="validate catalog/report without opening a window")
     parser.add_argument("--debug", action="store_true", help="open pywebview devtools")
+    parser.add_argument("--experiment", type=Path, help="open a local result.json; also supports isolated smoke checks")
     args = parser.parse_args()
     if args.smoke:
-        return smoke()
+        return smoke(args.experiment)
     try:
         import webview
     except Exception as error:  # noqa: BLE001
         print(f"pywebview is required: {error}", file=sys.stderr)
-        print("Install: .venv-foundation\\Scripts\\python.exe -m pip install -r desktop\\requirements-desktop.txt", file=sys.stderr)
+        print("Run Start-Desktop.cmd to install or repair desktop dependencies.", file=sys.stderr)
         return 2
     if sys.platform == "win32":
         try:
@@ -558,7 +437,13 @@ def main() -> int:
     x = max(20, (screen_w - width) // 2)
     y = max(20, (screen_h - height) // 2)
     api = Api()
-    webview.create_window(
+    if args.experiment is not None:
+        added = api.analyze_folder(str(args.experiment.resolve().parent))
+        if not added.get('ok'):
+            print(added['error'], file=sys.stderr)
+            return 2
+        api._catalog['initial_selection'] = added['item']['id']
+    window = webview.create_window(
         "RISC-V OptiPilot",
         str(UI),
         js_api=api,
@@ -569,7 +454,11 @@ def main() -> int:
         min_size=(1080, 700),
         background_color="#0f172a",
     )
-    webview.start(debug=args.debug)
+    window.events.closing += api.shutdown
+    try:
+        webview.start(debug=args.debug)
+    finally:
+        api.shutdown()
     return 0
 
 

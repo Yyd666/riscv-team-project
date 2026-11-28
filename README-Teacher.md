@@ -1,61 +1,59 @@
-# OptiPilot 教师版使用说明
+# OptiPilot 本地桌面版使用说明
 
-这是 RISC-V OptiPilot 的本地桌面版与完整源代码包。桌面版用于浏览 15 个已生成的真实实验结果，也可以在具备 WSL2 工具链的 Windows 上运行新的 RISC-V 实验。
+桌面版通过原生窗口浏览实验、生成报告，并在已核验的 Linux / WSL2 环境中运行登记程序。HTML 是窗口内部的展示方式；本 PR 提供源码启动器，尚未交付无需 Python 的独立 EXE 安装包。
 
-## 一、最快打开方式
+## 启动与依赖修复
 
-1. 把压缩包完整解压到一个**普通目录**（路径尽量不含空格）。
-2. 双击根目录的：
+Windows 安装 Python 3.10 或更新版本，勾选 Add Python to PATH；完整解压源码后双击 `Start-Desktop.cmd` 或 `启动桌面版.cmd`。路径可以包含空格。
 
-```text
-Start-Desktop.cmd
+启动器使用专用 `.venv-desktop`，每次检查固定依赖版本及导入是否可用。缺失或安装失败后会重新安装，已有的 foundation 环境不代替桌面依赖。首次准备需要联网；依赖就绪后浏览本地报告不需要外部网络。Windows 还需要 Microsoft Edge WebView2 Runtime。
+
+启动错误会留在控制台，原生窗口的启动日志位于 `artifacts/desktop-launch.log`。可运行 `desktop/run-desktop-console.cmd` 查看完整诊断。
+
+## 选择实验与快照
+
+- 源码检出不包含 `artifacts/` 和教师包；首次列表为空是正常状态。用“打开本地文件夹分析”选择解压后的实验目录，其中应包含 `result.json` 及相应原始证据。
+- M2、EVAL-02 和本次桌面运行分别分组；已经提供便携清单的教师包可浏览预生成 HTML。
+- 实时记录每次打开或刷新报告均复用完整 Schema、登记输出、推荐及现有归因证据校验；顶部摘要来自同一次生成的报告数据。已有 HTML 缓存不能绕过校验。
+- 便携 HTML 只能说明历史快照的记录。窗口显著标记“历史快照，当前证据未重验”，顶部摘要从内嵌数据重算；不将清单中的旧摘要当作已验证结果，不执行原 HTML 自带的脚本。
+- “用例执行”按登记输入数乘实际配置数统计计划执行数；另显示已执行次数及配置通过数。编译失败导致未执行的用例不会从计划分母消失。
+- “浏览器”打开本次生成的完整报告，保留证据及结论边界。窗口与报告均不能自动持续监测后来改变的外部文件。
+
+## 可运行程序与环境
+
+运行菜单与 `benchmarks/manifest.json` 保持一致，目前仅有 `sum_u32`、`dot_i32`、`threshold_count`。M2 12 程序和 EVAL-02 外部程序的浏览能力不代表它们都可通过普通 CLI 的 run 命令直接执行。
+
+Windows 运行需要 WSL2、目标发行版、Linux Python 依赖及 RISC-V GCC/QEMU/binutils/静态 libc。后台通过参数数组检查并启动，不执行拼接的 shell 命令。任一条件缺失或检查超时都会禁用运行并显示原因；已有结果仍可浏览。
+
+默认发行版为 `Ubuntu-Dev`，可在启动前设置 `OPTIPILOT_WSL_DISTRO`。Linux Python 默认 `python3`，如依赖安装在虚拟环境中，设置 `OPTIPILOT_WSL_PYTHON` 为该环境的绝对 Linux Python 路径。Windows 的 `.venv-desktop` 不能替代 Linux 环境。例如在已安装系统工具的 WSL 终端内：
+
+```sh
+python3 -m venv ~/optipilot-wsl
+~/optipilot-wsl/bin/python -m pip install -r requirements-foundation.txt
 ```
 
-`启动桌面版.cmd` 是同一脚本的中文文件名版本。
+随后在 Windows PowerShell 设置路径（按实际用户名填写）再启动：
 
-首次运行会创建本地 `.venv-desktop` 并安装依赖，需要联网；之后启动不再重复安装。
+```powershell
+$env:OPTIPILOT_WSL_PYTHON='/home/yourname/optipilot-wsl/bin/python'
+.\Start-Desktop.cmd
+```
 
-如果电脑没有 Python，请先安装 **Python 3.10 或更高版本**，安装时勾选 `Add Python to PATH`：
+Linux 桌面使用当前 Python 和同一工具链检查。新实验写入 `artifacts/desktop-runs/`，不改写历史批次；同时只允许一个任务。取消请求由 Linux 适配器交给原 CLI，以中断现有 ProcessRunner 并清理工具进程组，清理完成后才报告“已取消”。关闭窗口也请求清理；超时和输出超限不计为成功。
 
-https://www.python.org/downloads/windows/
+## 验证与交付范围
 
-Windows 10/11 通常已自带 Microsoft Edge WebView2 Runtime；如果桌面窗口提示 WebView2 缺失，请安装微软官方运行时后重试。
+```sh
+python -B -m unittest backend.tests.test_desktop backend.tests.test_viewer -v
+python -B desktop/app.py --smoke --experiment contracts/examples/experiment.mock.json
+```
 
-## 二、界面说明
+上述 mock 命令只检查入口与报告生成，不属于真实实验。Linux 安装既有 RISC-V 工具链后，使用新目录执行：
 
-- 左侧：实验列表，可按“全部 / M2 / EVAL-02 / 运行结果 / 本地”筛选，也支持搜索。
-- **打开本地文件夹分析**：点击侧栏按钮，选择包含 `result.json` 的本地实验目录，软件会读取该目录并打开分析页。
-  - 目录没有 `result.json` 时会明确提示，不会静默显示空页面。
-  - 本地目录的结果和证据只在本机读取，不上传网络。
-- 右侧：所选实验的离线结果页，包含三档配置、推荐、R001/R002 和证据。
-- 顶栏：
-  - `项目`：打开项目目录
-  - `报告`：打开当前报告所在目录
-  - `浏览器`：用默认浏览器打开当前报告
-  - `运行`：运行新实验（需要 WSL2，见下文）
-  - `重生成`：重新生成当前报告（便携包内为预生成页面，此按钮不可用）
-- 页面为本地只读快照，不访问网络。
+```sh
+python -B scripts/check_desktop_real.py --output artifacts/desktop-real
+```
 
-## 三、运行新实验（可选）
+该检查覆盖真实三档/九次执行、报告重验及取消，不增加正式评估分母。原生窗口、WebView2、真实 Windows/WSL 组合及最终教师包仍需实际验收；不得仅凭无窗口测试通过就声称这些已全部完成。
 
-“运行”面板通过 WSL2 的 `Ubuntu-Dev` 调用真实 RISC-V GCC/QEMU。需要：
-
-- Windows 已安装 WSL2；
-- WSL 发行版名称是 `Ubuntu-Dev`（如不同，修改 `desktop/app.py` 中的 `WSL_DISTRO`）；
-- 该发行版内有 `riscv64-linux-gnu-gcc`、`qemu-riscv64` 和 Python 3。
-
-不满足这些条件时，桌面版仍可正常浏览预生成结果，“运行”会自动禁用并显示浏览模式。
-
-## 四、包内内容
-
-- `backend/`、`optipilot/`、`scripts/`：分析与执行源码
-- `evaluation/`、`benchmarks/`、`config/`、`contracts/`：登记语料、配置和契约
-- `docs/`：设计、状态、报告和复核说明
-- `desktop/`：本地桌面版源码、界面、便携目录和启动脚本
-- `artifacts/ui-view/`：15 个预生成结果页面- `requirements-foundation.txt`、`desktop/requirements-desktop.txt`：依赖清单
-
-压缩包不包含 `.venv/`、`.git/`、缓存和测试运行产物。首次启动会在本地生成 `.venv-desktop/`。
-
-## 五、验收边界
-
-这是技术演示和结果浏览工具，不替代比赛官方验收、人员身份验证或独立人工复核。结果页中的 `acceptance_ready=false` 等限制保持不变；QEMU 宿主耗时只作诊断，不宣称目标处理器性能或普遍优化收益。
+`new_batch_human_review=not_assessed`、`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保留。正确性仅覆盖登记输入，有限三档推荐不构成自研编译优化算法；QEMU 宿主耗时只作诊断，不宣称目标硬件性能或一般程序的普遍收益。

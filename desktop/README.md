@@ -1,61 +1,14 @@
-# OptiPilot 本地桌面版
+# OptiPilot 本地桌面工作台
 
-这是项目内的本地桌面外壳，用原生窗口承载已有结果查看器。它不是新的分析实现，也不改变编译、QEMU、归因或验收逻辑。
+桌面界面复用既有 CLI、正确性门控和离线查看器，运行限于 Linux / WSL2。源码启动、依赖修复、环境配置、历史快照范围及验证命令见 [桌面使用说明](../README-Teacher.md)。
 
-## 功能
+## 组成
 
-- 左侧浏览 M2 12 个程序和 EVAL-02 3 个外部程序
-- 按“全部 / M2 / EVAL-02 / 运行结果 / 本地”分组筛选，支持搜索
-- **打开本地文件夹分析**：选择包含 `result.json` 的实验目录，自动加入“本地”分组并打开分析页
-- 点击程序，在窗口内嵌显示对应的结果页
-- 搜索、刷新实验列表
-- 重新生成报告（调用现有 `optipilot view`）
-- 浏览器打开当前报告
-- 打开报告目录、项目目录
-- **运行实验**：选程序与 O0/O2/Os，通过 WSL2 `Ubuntu-Dev` 调用真实 RISC-V GCC/QEMU，日志实时回传，结果进入“桌面运行”分组
+- `app.py`：原生窗口、实验目录、已核验报告与快照的桥接入口。
+- `data.py`：完整记录校验、摘要计算及历史 HTML 内嵌数据读取；不执行输入 HTML 的脚本。
+- `runtime.py`：环境前置检查、单任务启动、限额日志、取消及关窗清理。
+- `worker.py`：在 Linux / WSL2 中调用不变的产品 CLI；SIGINT 使既有 ProcessRunner 回收工具进程组。
+- `bootstrap.py`：检查并修复桌面专用 Python 环境，保留启动诊断。
+- `ui/`：窗口内部界面。
 
-## 启动
-
-先安装一次桌面依赖（已有 `.venv-foundation` 时）：
-
-```powershell
-cd C:\Users\yyd\Desktop\riscv-team-project
-.\.venv-foundation\Scripts\python.exe -m pip install -r desktop\requirements-desktop.txt
-```
-
-双击：
-
-```text
-desktop\run-desktop.cmd
-```
-
-调试时用带控制台的版本：
-
-```text
-desktop\run-desktop-console.cmd
-```
-
-也可以直接运行：
-
-```powershell
-.\.venv-foundation\Scripts\python.exe desktop\app.py
-```
-
-自检（不打开窗口，验证 15 个实验和报告读取）：
-
-```powershell
-.\.venv-foundation\Scripts\python.exe desktop\app.py --smoke
-```
-
-## 数据来源
-
-- M2：`artifacts/m2-independent-ci/40464387344/evaluation-57a711959d304f51a127584cde5bfcaf`
-- EVAL-02：`artifacts/project-delivery/eval-02-evidence/evaluation-96add3de45344eb98bcec357f0aa5bbb`
-- 已生成页面：`artifacts/ui-view/`
-- 重新生成缓存：`artifacts/desktop-cache/`
-
-页面只读，不访问网络，不重新执行 QEMU。`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 等验收边界保持不变。
-
-## 范围
-
-当前桌面版是**结果浏览、报告生成与实验运行工作台**。运行实验使用 WSL2 `Ubuntu-Dev`，Windows 侧需要有可用的 RISC-V GCC/QEMU 工具链；桌面版不会把未验证的环境伪装成可执行环境。运行结果写入 `artifacts/desktop-runs/`，不会改动原 M2/EVAL-02 证据目录。
+当前普通 run 菜单只开放机器基线登记的3个样例；其他评估程序沿用各自评估入口。没有独立 EXE、原生窗口和 Windows/WSL 实测记录时，不将其写为已交付或已验收。
