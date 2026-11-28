@@ -36,7 +36,7 @@ SipHash 恢复上游完整 8/16 字节输出函数体与返回类型，旧体积
 每批次 3 程序、9 配置、27 次用例、6 个 complete 比较、独立字节误差为零、R001/R002 12/12 核对通过；
 3 份 UI 生成。两份 GitHub ZIP 已下载，每份 417 个清单文件（含隐藏标记）逐项校验通过；归档和新批次绑定见报告。
 新增真实 RV64GC 18 组 8/16 字节接口对照属于回归，不增加独立样本分母。
-完整测试 Ubuntu Python 3.10/3.12 各 161 项无跳过；Windows Python 3.10 为 100 项通过、61 项环境跳过。
+完整测试 Ubuntu Python 3.10/3.12 各 165 项无跳过；Windows Python 3.10 为 104 项通过、61 项环境跳过。
 
 来源家族重叠与共同适配过程限制保留。yyd 的原始 ELF 记录已整理为 `evaluation/external/reviews/yyd-elf-review.md`，覆盖 9 份 ELF 和 6 个比较，yyd 已于 2026-11-28 签字；sjs 独立技术复核已完成，先在无 yyd 数值表的环境封存 9 份 ELF、27 次重跑与 6 个比较，再进行对照。
 首次隔离运行 [46138925467](https://github.com/Yyd666/riscv-team-project/actions/runs/46138925467) 通过，173 个复核清单文件哈希已复验。
@@ -255,3 +255,4 @@ WSL2 定向检查 `python -B -m unittest discover -s backend/tests -p test_revie
 正式批次、独立复现、双人复核和待补材料的统一入口见 [M2 证据索引](M2_EVIDENCE_INDEX.md)。
 
 M1 对齐填充仍未完成：当前实现仅在有独立对齐证据时才可扩展该子集；无此证据时 `known_padding_bytes=0`，不把 NOP 或未知字节直接判为填充。
+

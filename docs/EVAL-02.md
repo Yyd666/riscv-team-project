@@ -99,7 +99,7 @@ python -B scripts/verify_external_evaluation.py --output artifacts/external-eval
 两份 GitHub ZIP 也已在 Windows 重新下载并逐项校验，缺失文件和哈希差异均为零。
 
 [完整回归 run 46132332349](https://github.com/Yyd666/riscv-team-project/actions/runs/46132332349)：
-Ubuntu Python 3.10/3.12 各 161 项全部通过、无跳过；Windows Python 3.10 为 100 项通过、61 项环境跳过。
+Ubuntu Python 3.10/3.12 各 165 项全部通过、无跳过；Windows Python 3.10 为 104 项通过、61 项环境跳过。
 其中新增 SipHash 真实接口测试仅在安装 RISC-V 工具链的 Linux 下执行，未以 Windows 或 mock 替代。
 
 | Python | 新批次 | ZIP 字节数 | ZIP SHA-256 |
@@ -119,3 +119,4 @@ Ubuntu Python 3.10/3.12 各 161 项全部通过、无跳过；Windows Python 3.1
 - 对照发现原表“32/16 指令”前值实为总数（D001）；yyd 已用 [补充确认](../evaluation/external/reviews/yyd-elf-review-addendum.md) 明确总/16/32 位和恒等式，原签字文件不改。首次 SJS 封存采用不同的分量基准（D002），原件保留，按项目既定公式从封存计数另算补充后与六份 sidecar 一致，yyd 已接受；完整差异见对照 JSON。
 - SJS 已于 2026-11-28 在对话中明确确认记录无误，见 [确认记录](../evaluation/external/reviews/sjs-confirmation.md)；双方记录完成。个人身份、官方提交和最终验收仍未验证，`external_human_review=not_assessed`、`acceptance_ready=false` 保留。
 - 在双人复核完成前，只能标记为“外部来源机器补充验证通过”，不能写成外部金标准验收完成；`acceptance_ready=false`、`human_identity_verified=false`、`official_upload_verified=false` 保留。
+
