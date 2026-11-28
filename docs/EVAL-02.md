@@ -4,10 +4,12 @@
 
 本报告只覆盖登记在 `evaluation/external/corpus.json` 的 3 个外部程序。它不替换现有 12 程序冻结清单，不重新标注历史批次，也不构成外部金标准验收。双人人工复核尚未完成，当前结论只能标记为“外部来源机器补充验证通过”。QEMU 宿主耗时仅作诊断；不宣称目标处理器性能、普遍优化收益或自研编译算法收益。
 
-- 批次：`evaluation-c71d7062182d4be890573c143a6a6899`
-- 实现提交：`642f305c34dfde1705c0b8ab667b289fad258e67`
+- 批次：`evaluation-9443fcda57664b6eb37a4e04ee534b04`
+- 实现提交：`3a436ffa68888ad31309e4e7bc3b3fd91b2b037b`
+- 证据清单：`bundle-sha256.json`（403 个文件）；`batch.json` 的 SHA-256 由 `external-verification.json` 绑定
+- 本地备份：`artifacts/eval-02-external-9443fcda57664b6eb37a4e04ee534b04.tar.xz`（732 KiB，SHA-256 `fcd689312cc2295d902a3ecb9192684dab66bbda3f2d1c3840b9718c3095aa25`）；CI 产物名为 `eval-02-external-py<版本>-<提交号>`
 - 来源候选、排除理由、许可证原文和适配策略：[evaluation/external/README.md](../evaluation/external/README.md)
-- 生成时间：2026-11-28T08:55:47.657495Z
+- 生成时间：2026-11-28T08:56:36.058322Z
 - `acceptance_ready`：`false`；`human_identity_verified`：`false`；`official_upload_verified`：`false`
 
 ## 外部来源与适配
@@ -67,7 +69,7 @@
 
 ## 证据与复现
 
-- 原始批次：`evaluation-c71d7062182d4be890573c143a6a6899`
+- 原始批次：`evaluation-9443fcda57664b6eb37a4e04ee534b04`
 - 归档清单：`bundle-sha256.json`（403 个文件）
 - UI：`ui/` 下 3 份离线页面
 - 校验记录：`external-verification.json`
