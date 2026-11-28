@@ -1,0 +1,7 @@
+{
+  "url": "https://github.com/Yyd666/riscv-team-project/releases/download/linux-review-input-20261128/original-review-input.tar.xz",
+  "sha256": "52fa2dabf11ec716a24234ae487e59ccbedd5a799f2849831ece988ccbba0376",
+  "size_bytes": 1031752,
+  "original_batch_sha256": "0659a3ec8bef9c0a0d2a5d3efc1e8036bdc6eaedd7e3ce9b9c3b7360d7f0b60d",
+  "scope": "Immutable historical inputs only; reviews remain bound to the original batch. Not a product release or final acceptance."
+}
