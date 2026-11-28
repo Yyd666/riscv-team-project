@@ -28,15 +28,19 @@ Ubuntu Python 3.10/3.12 各 151 项无跳过，Windows Python 3.10 为 91 项通
 
 ## 2026-11-28 EVAL-02 外部来源补充验证
 
-PR #42 审阅修订：首轮 GitHub 下载包缺 5 个隐藏文件，已修复上传范围并增加实际上传后下载校验。
-SipHash 恢复上游完整函数，语料升为 `external-0.1.1`；新增函数体和真实 RV64GC 8/16 字节输出回归。
-下方首轮 `d60f732` 及旧体积数字作为历史记录；修订新批次与归档待 CI 实测更新，yyd 再审待完成。
+当前外部语料 `external-0.1.1`，固定入口与原 12 程序清单分离；3 个外部程序及其许可、适配 diff、oracle 和 9 组输入均按哈希登记。
+PR #42 审阅发现的 GitHub 隐藏文件缺失已修复，并新增实际上传后下载到新目录的完整校验；
+SipHash 恢复上游完整 8/16 字节输出函数体与返回类型，旧体积仅为历史，详见 [EVAL-02](EVAL-02.md)。
 
-新增独立外部登记入口 `evaluation/external/corpus.json`（`external-0.1.0`），登记 3 个真实上游程序：`base58`（bitcoin/libbase58，MIT）、`crc32`（lammertb/libcrc，MIT）、`siphash`（veorq/SipHash，CC0-1.0）。三者分别覆盖 encoding/checksum/keyed_hash；上游原件、许可证、unified diff、独立 Python oracle 和 9 组输入均在编译前冻结，`seal_external_corpus.py --check` 重新计算 oracle，`--mode external` 只接受固定路径，拒绝任意源码、诊断子集和原 12 程序清单替换。
+实现 `d2b314c` 的 [外部 CI](https://github.com/Yyd666/riscv-team-project/actions/runs/46132332285) 在 Python 3.10/3.12 上通过：
+每批次 3 程序、9 配置、27 次用例、6 个 complete 比较、独立字节误差为零、R001/R002 12/12 核对通过；
+3 份 UI 生成。两份 GitHub ZIP 已下载，每份 417 个清单文件（含隐藏标记）逐项校验通过；归档和新批次绑定见报告。
+新增真实 RV64GC 18 组 8/16 字节接口对照属于回归，不增加独立样本分母。
+完整测试 Ubuntu Python 3.10/3.12 各 161 项无跳过；Windows Python 3.10 为 100 项通过、61 项环境跳过。
 
-机器结果：批次 `evaluation-f35c7712bfcc4dd7b3d6c867b18516d2`（实现 `d60f732`）包含 3 程序、9 配置、27 次用例、6 个比较，全部配置通过、比较 complete，byte error 6/6 为零，R001/R002 12/12 独立正确，3 份离线 UI 生成，证据包含上游原件/适配 diff/oracle/许可证，`bundle-sha256.json` 417 个文件并通过自校验；新增外部登记/哈希篡改/路径越界/失败模式/bundle 自校验测试后，Linux Python 3.12 全量 159 项通过、无跳过；Windows Python 3.10 为 99 项通过、60 项环境跳过（两者合计 159）。外部结果单独报告，不进入原 12 程序分母；`crc32`/`siphash` 与原集 `xor_checksum`/`rolling_hash` 的家族重叠已在报告中注明。
-
-[EVAL-02 CI run 46130859928](https://github.com/Yyd666/riscv-team-project/actions/runs/46130859928) 在 `d60f732` 上以 Python 3.10/3.12 矩阵通过，两个归档分别约 3.9 MB；`d60f732` 是实现提交。当前只能标记“外部来源机器补充验证通过”。yyd 的原始 ELF 记录和 sjs 在不读取 yyd 标注内容前提下的独立复核尚未完成，`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保留；本分支待 sjs 审阅，不自行合并。
+来源家族重叠与共同适配过程限制保留。yyd 的原始 ELF 记录和 sjs 独立复核尚未完成；当前仅为外部来源机器补充验证通过。
+`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保持不变。
+本轮修订待 yyd 复核，PR #42 未合并。
 
 ## 2026-11-27 UI迭代
 
@@ -68,7 +72,7 @@ RISC-V OptiPilot 面向 RV64GC，基础能力为程序校验、静态分析与�
 | M0 | PR #17/18 已合并且 main CI 通过；3 个登记程序的 CLI、报告、原始执行记录、独立 GNU 与跨环境 ELF 核对通过 |
 | M1 | PR #17/18 已合并；直接 ELF 校验、执行/分析时哈希绑定、6 个正例比较及 6 类真实负例逐类状态通过 |
 | M2 | 语料冻结、MIT 登记、12 程序/36 配置/108 用例正式批次、双人标注与裁决已完成；登记用例数值/oracle 复核见 CORPUS_AUDIT，技术最终报告见 REPORT-02；来源独立性证据、录屏和官方材料仍待完成 |
-| 可选 | UI-01只读结果界面已随 PR #40 合并 main；PR #41 已合并 main（3d63c07）；EVAL-02 正在修复 PR #42 审阅问题并重跑新批次，双人人工复核未完成；FastAPI及在线API联调仍未实现，不阻塞离线查看 |
+| 可选 | UI-01只读结果界面已随 PR #40 合并 main；PR #41 已合并 main（3d63c07）；EVAL-02 修订机器验证与下载归档校验已通过，PR #42 待复核，双人人工复核未完成；FastAPI及在线API联调仍未实现，不阻塞离线查看 |
 
 2026-10-26 证据审计修正：此前记录的“12 程序独立评估完成”和 1.0 指标只来自生产者输出及内部恒等式，未独立核验 ELF，不能证明 M2 已完成。原始运行文件保留作诊断数据；原评估报告实际路径为 WSL2 `/home/yyd/work/optipilot-gold/artifacts/evaluation-report.md`，不作为最终验收报告。旧运行器缺失的版本、输入快照及执行时 ELF 绑定已通过复用正式执行模块补齐；合格语料冻结后的正式运行仍待完成。
 

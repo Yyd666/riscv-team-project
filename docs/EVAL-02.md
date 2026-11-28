@@ -1,29 +1,24 @@
 # EVAL-02 外部来源补充验证
 
-## PR #42 审阅修订状态
+## 修订版本与历史边界
 
-以下 `d60f732` / `external-0.1.0` 数字为首轮历史结果。审阅发现原 GitHub ZIP 省略了清单中的
-5 个隐藏运行标记，下载后不能通过完整清单校验；首轮本地检查不能作为传输完整性通过的证据。
-SipHash 首轮适配也删去了上游 16 字节输出尾段，旧静态体积不能用于修订后的函数。
+本页当前结果来自 `external-0.1.1` 和实现提交 `d2b314ca486d392fe7c53174af25a9bad40b7357`。
+PR #42 审阅修复了两项问题：GitHub 归档省略 5 个隐藏运行标记；SipHash 适配删去 16 字节输出尾段。
+现已恢复上游完整函数体及 `int` 返回类型，TRACE 按原非 DEBUG 基线禁用；函数体与上游逐 token 核对通过。
+新增真实 RV64GC/QEMU 接口回归，18 组长度/输出宽度组合核对 8/16 字节结果和输出边界；
+此回归不增加登记程序、输入或比较分母。原 12 程序清单和上游原件保持不变。
 
-修订恢复完整上游函数体及 `int` 返回类型，TRACE 与原非 DEBUG 基线一样禁用；新增完整函数体核对，
-并以受限执行器在真实 RV64GC/QEMU 下比较上游与适配函数的 8/16 字节输出及输出边界。
-该接口回归覆盖 18 组长度/输出宽度组合，单列为回归测试，不增加登记用例或外部程序分母。
-外部语料升为 `external-0.1.1`，重新冻结源码及适配 diff；原 12 程序清单、上游原件和历史归档保持不变。
-CI 上传包含隐藏文件，并把实际上传产物下载到新目录重新运行完整清单校验。
-新批次、体积及归档哈希待修订 CI 完成后替换正文当前结果；双人人工复核仍未完成。
-
-## 首轮历史结果
+旧 `external-0.1.0`、`d60f732` 及其批次保留作历史，见[首轮报告](https://github.com/Yyd666/riscv-team-project/blob/efbd6547c3f382796686a58b3750c683c2fb7b35/docs/EVAL-02.md)。
+旧 GitHub ZIP 在下载后不满足完整清单，不能作为传输完整性通过的证据；旧 SipHash 体积也不代表恢复后的函数。
+本页不将旧批次的人工标注、ELF 或哈希移入新批次。
 
 ## 范围与结论边界
 
 本报告只覆盖登记在 `evaluation/external/corpus.json` 的 3 个外部程序。它不替换现有 12 程序冻结清单，不重新标注历史批次，也不构成外部金标准验收。双人人工复核尚未完成，当前结论只能标记为“外部来源机器补充验证通过”。QEMU 宿主耗时仅作诊断；不宣称目标处理器性能、普遍优化收益或自研编译算法收益。
 
-- 批次：`evaluation-f35c7712bfcc4dd7b3d6c867b18516d2`
-- 实现提交：`d60f732bd787daf7f06e33d25a508c72d30941e6`
-- 分支基线：PR #41 head `f7b8d84`；main 已合并 PR #41（`3d63c07`），本分支已合并 main，PR diff 只含 EVAL-02。
-- 来源候选、排除理由、许可证原文和适配策略：[evaluation/external/README.md](../evaluation/external/README.md)
-- 生成时间：2026-11-28T09:09:11.215300Z
+- 批次：`evaluation-96add3de45344eb98bcec357f0aa5bbb`
+- 实现提交：`d2b314ca486d392fe7c53174af25a9bad40b7357`
+- 生成时间：2026-11-28T09:50:54.604089Z
 - `acceptance_ready`：`false`；`human_identity_verified`：`false`；`official_upload_verified`：`false`
 
 ## 外部来源与适配
@@ -54,7 +49,7 @@ CI 上传包含隐藏文件，并把实际上传产物下载到新目录重新�
 | --- | --- | --- | --- | --- | --- |
 | `base58` | 330070 | 329974 | Os (329974) | Os | 0 |
 | `crc32` | 329622 | 329606 | Os (329606) | Os | 0 |
-| `siphash` | 351450 | 351510 | O2 (351450) | O2 | 0 |
+| `siphash` | 351626 | 351666 | O2 (351626) | O2 | 0 |
 
 ### kernel 诊断
 
@@ -62,7 +57,7 @@ CI 上传包含隐藏文件，并把实际上传产物下载到新目录重新�
 | --- | --- | --- | --- |
 | `base58` | 426 / 147 | 356 / 126 | 356 / 126 |
 | `crc32` | 56 / 21 | 54 / 20 | 54 / 20 |
-| `siphash` | 942 / 294 | 1018 / 315 | 942 / 294 |
+| `siphash` | 1124 / 342 | 1170 / 366 | 1124 / 342 |
 
 - 程序数：3；配置数：9；用例执行：27；比较数：6。
 - 通过配置：9/9；失败用例：0；超时：0。
@@ -83,9 +78,8 @@ CI 上传包含隐藏文件，并把实际上传产物下载到新目录重新�
 
 ## 证据与复现
 
-- 原始批次：`evaluation-f35c7712bfcc4dd7b3d6c867b18516d2`
-- 归档清单：`bundle-sha256.json`（417 个文件）；`check_external_bundle.py --root` 已逐项校验
-- 本地备份：`artifacts/eval-02-external-f35c7712bfcc4dd7b3d6c867b18516d2.tar.xz`（736 KiB，SHA-256 `006597681d40cbe7e9e08011b21b3b68154654e8d270939e0094bfebb57d453a`）；解压到新目录后运行 `check_external_bundle.py`，已实测 417 个文件通过。
+- 原始批次：`evaluation-96add3de45344eb98bcec357f0aa5bbb`
+- 归档清单：`bundle-sha256.json`（417 个文件）
 - UI：`ui/` 下 3 份离线页面
 - 校验记录：`external-verification.json`
 
@@ -95,20 +89,26 @@ python -B scripts/build_external_cases.py --check
 python -B scripts/run_evaluation_corpus.py --mode external \
   --corpus evaluation/external/corpus.json --output artifacts/external-evaluation
 python -B scripts/verify_external_evaluation.py --output artifacts/external-evaluation
-python -B scripts/check_external_bundle.py --root artifacts/external-evaluation
 ```
 
-## 回归与环境
+## 修订回归与交付验证
 
-- Ubuntu 24.04、Python 3.12.3、RISC-V GCC 13.3.0、binutils 2.42、QEMU 8.2.2；完整版本字符串在各 `result.json`。
-- Linux Python 3.12 全量 159 项测试通过、无跳过；Windows Python 3.10 为 99 项通过、60 项环境跳过。CI 以 Python 3.10/3.12 矩阵运行外部批次。
-- 外部登记、哈希篡改、路径越界、额外用例、未登记清单、诊断/子集拒绝和 bundle 自校验均有边界测试；原 12 程序测试和冻结清单未改动。
+[修订 CI run 46132332285](https://github.com/Yyd666/riscv-team-project/actions/runs/46132332285)
+在 Python 3.10/3.12 中通过外部登记检查、完整函数体核对、真实 8/16 字节回归、9 配置/27 用例、6 个比较及独立 GNU 校验。
+上传显式包含隐藏文件，随后用 `actions/download-artifact` 下载到新目录，完整 417 文件清单再次通过。
+两份 GitHub ZIP 也已在 Windows 重新下载并逐项校验，缺失文件和哈希差异均为零。
 
-## CI 与可下载证据
+[完整回归 run 46132332349](https://github.com/Yyd666/riscv-team-project/actions/runs/46132332349)：
+Ubuntu Python 3.10/3.12 各 161 项全部通过、无跳过；Windows Python 3.10 为 100 项通过、61 项环境跳过。
+其中新增 SipHash 真实接口测试仅在安装 RISC-V 工具链的 Linux 下执行，未以 Windows 或 mock 替代。
 
-- [EVAL-02 external evaluation run 46130859928](https://github.com/Yyd666/riscv-team-project/actions/runs/46130859928) 在 `d60f732` 上完成，Python 3.10/3.12 两个矩阵作业均 success；`d60f732` 是实现提交，后续提交只改 workflow/证据脚本/文档。
-- 归档：`eval-02-external-py3.10-d60f732…`（3,925,877 B）与 `eval-02-external-py3.12-d60f732…`（3,925,844 B），保留 30 天；下载入口为 run 页面的 Artifacts 区域。
-- 批次证据包含上游原件、适配 diff、oracle、许可证和编译源码；`bundle-sha256.json` 417 个文件，`check_external_bundle.py` 已通过。
+| Python | 新批次 | ZIP 字节数 | ZIP SHA-256 |
+| --- | --- | --- | --- |
+| 3.10 | `evaluation-6a1b1b06188b46918a782b4f320c9a2a` | 3,935,766 | `37dedd33674cc0c1e89c448e4c394d60139956965ab0328ef9e8a130a8a6435a` |
+| 3.12 | `evaluation-96add3de45344eb98bcec357f0aa5bbb` | 3,935,664 | `581d864ddcbe434b1e73f8f08551b90f9a9925c6eebd694113aef82278dc92f0` |
+
+每份清单均为 417 个文件，实际下载共 418 个文件（含清单自身）。归档绑定上述实现提交，后续文档提交不覆写这些原件。
+两次执行复用同一组 3 个外部程序和 9 组登记输入，不增加独立样本分母。
 
 ## 人工复核状态
 
