@@ -38,7 +38,7 @@ SipHash 恢复上游完整 8/16 字节输出函数体与返回类型，旧体积
 新增真实 RV64GC 18 组 8/16 字节接口对照属于回归，不增加独立样本分母。
 完整测试 Ubuntu Python 3.10/3.12 各 161 项无跳过；Windows Python 3.10 为 100 项通过、61 项环境跳过。
 
-来源家族重叠与共同适配过程限制保留。yyd 的原始 ELF 记录已整理为 `evaluation/external/reviews/yyd-elf-review.md`，覆盖 9 份 ELF 和 6 个比较，待本人签字；sjs 独立复核尚未完成；当前仅为外部来源机器补充验证通过。
+来源家族重叠与共同适配过程限制保留。yyd 的原始 ELF 记录已整理为 `evaluation/external/reviews/yyd-elf-review.md`，覆盖 9 份 ELF 和 6 个比较，yyd 已于 2026-11-28 签字；sjs 独立复核尚未完成；当前仅为外部来源机器补充验证通过。
 `external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保持不变。
 本轮修订待 yyd 签字和 sjs 独立复核，PR #42 未合并。
 

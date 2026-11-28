@@ -15,7 +15,7 @@ sha256sum <ELF> > elf.sha256
 
 记录字段：program、profile、ELF SHA-256、`.text` 字节、`kernel` 起止地址、16/32 位指令计数、未分类字节、readelf/objdump 文件哈希。要求与 `result.json`、`attribution.json` 和独立 GNU 参考一致；任何不一致都必须写入“待裁决”，不能只保留一致项。
 
-状态：**记录已整理，待 yyd 本人签字**。数据与逐项核对见
+状态：**yyd 已签字（2026-11-28 18:48 CST）**；sjs 独立复核待完成。数据与逐项核对见
 [`evaluation/external/reviews/yyd-elf-review.md`](../evaluation/external/reviews/yyd-elf-review.md)：
 批次 `evaluation-96add3de45344eb98bcec357f0aa5bbb`、实现 `d2b314c`；9 份 ELF 的 SHA-256、
 `.text` 字节、kernel 起止/字节、16/32 位指令计数与结果绑定均已列出，6 个 R001/R002 比较全部一致。

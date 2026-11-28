@@ -1,6 +1,6 @@
 # yyd：EVAL-02 原始 ELF 复核记录
 
-> 记录类型：yyd 的原始 ELF 复核记录（机器辅助整理，待 yyd 本人确认签字）。
+> 记录类型：yyd 的原始 ELF 复核记录（机器辅助整理，yyd 已确认签字）。
 > 数据来源：PR #42 修订实现 `d2b314c` 的 GitHub Actions 3.12 归档，未重新执行 QEMU，不替代 sjs 的独立复核。
 
 - 批次：`evaluation-96add3de45344eb98bcec357f0aa5bbb`
@@ -42,7 +42,7 @@
 ## 记录边界
 
 - 本记录只复核原始 ELF、符号表、节表和结果绑定，不重新运行编译/QEMU，不新增外部样本。
-- 机器辅助整理不能替代 yyd 本人签字，也不替代 sjs 的独立人工复核。
+- 机器辅助整理只提供数据；yyd 签字只覆盖本 ELF 核对，不替代 sjs 的独立人工复核。
 - `human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保留。
 
-复核人（yyd）：____________________　日期：____________________
+复核人（yyd）：yyd　　　　　　　　　日期：2026-11-28 18:48 CST
