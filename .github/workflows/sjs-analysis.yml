@@ -35,7 +35,10 @@ jobs:
         id: real_ui_check
         run: python -B scripts/check_viewer_real.py --output artifacts/ui-real-check
       - name: Upload real UI evidence
-        if: steps.real_ui_check.outcome == 'success' || steps.real_ui_check.outcome == 'failure'
+        if: >-
+          !cancelled() &&
+          (steps.real_ui_check.outcome == 'success' ||
+           steps.real_ui_check.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
           name: ui-real-evidence-${{ github.sha }}
