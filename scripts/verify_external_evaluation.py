@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -289,6 +290,15 @@ def audit(output: Path) -> dict:
 
     summary = evaluate(EXTERNAL_CORPUS, batch_path.parent / "experiments", external=True)
     expected = check_summary(summary)
+    # Keep the published summary portable: result paths are relative to the
+    # evidence root, not host-specific absolute paths.
+    portable_summary = deepcopy(summary)
+    for row in portable_summary["comparisons"]:
+        if "result_path" in row:
+            candidate = Path(row["result_path"]).resolve()
+            row["result_path"] = (candidate.relative_to(output).as_posix()
+                                  if candidate.is_relative_to(output) else candidate.name)
+    summary = portable_summary
     ui = {}
     for program in programs:
         result_path = Path(by_id[program.program_id]["result_path"]).resolve(strict=True)

@@ -69,7 +69,7 @@
 
 - 原始批次：`evaluation-983aea1413b94bad87e6c4ea1d38837e`
 - 归档清单：`bundle-sha256.json`（417 个文件）；`check_external_bundle.py --root` 已逐项校验
-- 本地备份：`artifacts/eval-02-external-983aea1413b94bad87e6c4ea1d38837e.tar.xz`（736 KiB，SHA-256 `f75b20c528f9ce9164a837730a61191adb5e710da14a13f34a8ec2fc9fd59c16`）
+- 本地备份：`artifacts/eval-02-external-983aea1413b94bad87e6c4ea1d38837e.tar.xz`（736 KiB，SHA-256 `6e6bc9c0722cb7123ab8003bee310b8c9598b60c5afb4e4b6aa5fd2591d617c7`）；解压到新目录后运行 `check_external_bundle.py`，已实测 417 个文件通过。
 - UI：`ui/` 下 3 份离线页面
 - 校验记录：`external-verification.json`
 
@@ -79,6 +79,7 @@ python -B scripts/build_external_cases.py --check
 python -B scripts/run_evaluation_corpus.py --mode external \
   --corpus evaluation/external/corpus.json --output artifacts/external-evaluation
 python -B scripts/verify_external_evaluation.py --output artifacts/external-evaluation
+python -B scripts/check_external_bundle.py --root artifacts/external-evaluation
 ```
 
 ## 回归与环境
@@ -86,6 +87,13 @@ python -B scripts/verify_external_evaluation.py --output artifacts/external-eval
 - Ubuntu 24.04、Python 3.12.3、RISC-V GCC 13.3.0、binutils 2.42、QEMU 8.2.2；完整版本字符串在各 `result.json`。
 - Linux Python 3.12 全量 159 项测试通过、无跳过；Windows Python 3.10 为 99 项通过、60 项环境跳过。CI 以 Python 3.10/3.12 矩阵运行外部批次。
 - 外部登记、哈希篡改、路径越界、额外用例、未登记清单、诊断/子集拒绝和 bundle 自校验均有边界测试；原 12 程序测试和冻结清单未改动。
+
+## CI 与可下载证据
+
+- [EVAL-02 external evaluation run 46129174122](https://github.com/Yyd666/riscv-team-project/actions/runs/46129174122) 在 `c19dd41` 上完成，Python 3.10/3.12 两个矩阵作业均 success；`bfe376b` 是实现提交，`c19dd41` 只改 workflow/文档。
+- 归档：`eval-02-external-py3.10-c19dd41…`（3,925,943 B）与 `eval-02-external-py3.12-c19dd41…`（3,925,782 B），保留 30 天；下载入口为 run 页面的 Artifacts 区域。
+- 批次证据包含上游原件、适配 diff、oracle、许可证和编译源码；`bundle-sha256.json` 417 个文件，`check_external_bundle.py` 已通过。
+- 本地备份：`artifacts/eval-02-external-983aea1413b94bad87e6c4ea1d38837e.tar.xz`，SHA-256 `f75b20c528f9ce9164a837730a61191adb5e710da14a13f34a8ec2fc9fd59c16`。
 
 ## 人工复核状态
 
