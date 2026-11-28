@@ -128,6 +128,22 @@ def render_report(corpus: dict, summary: dict, record: dict) -> str:
             f"| `{row['program_id']}` | {row['fixed_O2_bytes']} | {row['fixed_Os_bytes']} | "
             f"{row['exhaustive_profile']} ({row['exhaustive_text_bytes']}) | {row['selected_profile']} | {row['regret_bytes']} |"
         )
+    lines += [
+        "",
+        "### kernel 诊断",
+        "",
+        "| 程序 | O2 kernel B / 指令 | Os kernel B / 指令 | 选择档 kernel B / 指令 |",
+        "| --- | --- | --- | --- |",
+    ]
+    for row in summary["programs"]:
+        metrics = record["kernel_metrics"][row["program_id"]]
+        def cell(profile):
+            item = metrics[profile]
+            return f"{item['kernel_code_bytes']} / {item['kernel_static_instruction_count']}"
+        lines.append(
+            f"| `{row['program_id']}` | {cell('O2')} | {cell('Os')} | "
+            f"{cell(row['selected_profile'])} |"
+        )
     metrics = summary["metrics"]
     lines += [
         "",
@@ -221,6 +237,7 @@ def audit(output: Path) -> dict:
     require(sorted(row["program_id"] for row in rows) == sorted(expected_ids),
             "External batch program IDs differ from the registry")
     by_id = {row["program_id"]: row for row in rows}
+    kernel_metrics = {}
     for program in programs:
         row = by_id[program.program_id]
         require(row.get("status") == "passed" and row.get("exit_code") == 0,
@@ -236,9 +253,17 @@ def audit(output: Path) -> dict:
                 f"{program.program_id}: input hashes differ from the external registry")
         variants = {variant["optimization"]: variant for variant in result["variants"]}
         require(set(variants) == {"O0", "O2", "Os"}, f"{program.program_id}: profile set")
+        kernel_metrics[program.program_id] = {}
         for profile, variant in variants.items():
             require(variant["status"] == "passed", f"{program.program_id}/{profile}: not passed")
             require(len(variant["runs"]) == 3, f"{program.program_id}/{profile}: case count")
+            metrics = variant["metrics"]
+            kernel_metrics[program.program_id][profile] = {
+                "text_section_bytes": metrics["text_section_bytes"],
+                "kernel_code_bytes": metrics["kernel_code_bytes"],
+                "kernel_static_instruction_count": metrics["kernel_static_instruction_count"],
+                "kernel_compressed_instruction_count": metrics["kernel_compressed_instruction_count"],
+            }
 
     summary = evaluate(EXTERNAL_CORPUS, batch_path.parent / "experiments", external=True)
     expected = check_summary(summary)
@@ -267,6 +292,7 @@ def audit(output: Path) -> dict:
         "event_sha": os.environ.get("GITHUB_SHA"),
         "metrics": summary["metrics"], "expected_metrics": expected,
         "programs": summary["programs"], "comparisons": summary["comparisons"],
+        "kernel_metrics": kernel_metrics,
         "ui": ui, "ui_source_sha256": assets,
         "bundle_files": 0, "ui_pages": len(ui),
         "automated_checks_passed": True,
@@ -276,6 +302,9 @@ def audit(output: Path) -> dict:
         "scope": "Registered EVAL-02 external programs only; machine checks and independent GNU byte reads do not replace two-member human review, external gold-standard acceptance or target-performance claims.",
     }
     atomic_json(output / "external-summary.json", summary)
+    # The report and verification records are about to be added; the bundle
+    # inventory excludes only bundle-sha256.json itself.
+    record["bundle_files"] = sum(1 for path in output.rglob("*") if path.is_file()) + 2
     (output / "external-report.md").write_text(render_report(corpus, summary, record), encoding="utf-8")
     atomic_json(output / "external-verification.json", record)
     inventory = {path.relative_to(output).as_posix(): sha(path) for path in sorted(output.rglob("*"))

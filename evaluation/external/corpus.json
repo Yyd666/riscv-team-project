@@ -72,7 +72,7 @@
         "adaptation_file": "evaluation/external/adaptation/crc32.diff",
         "file_sha256": "715fa670a90119ed802092197dc23879d6ac5098f4a91f213e41c442bd9c6a8a",
         "license_sha256": "c0dc875319dab4338ff74e7b02b36541650a7cc0f2a1fd6ec51f90ea958e4d9a",
-        "adaptation_sha256": "1e494acabd144df621f14daf8966d706b1cb20b05e0ea491d25edc62998ad2ac"
+        "adaptation_sha256": "167243366bf98e2ce29aea946e91efd8696825365e642fb9bda673328aa5d97f"
       },
       "oracle": {
         "file": "evaluation/external/oracles/crc32_ref.py",

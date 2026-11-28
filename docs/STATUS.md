@@ -26,6 +26,14 @@ Ubuntu Python 3.10/3.12 各 151 项无跳过，Windows Python 3.10 为 91 项通
 历史原件保持原哈希，新批次不沿用旧标注。
 人员身份、来源独立性和官方验收限制不变，`acceptance_ready=false`。
 
+## 2026-11-28 EVAL-02 外部来源补充验证
+
+新增独立外部登记入口 `evaluation/external/corpus.json`（`external-0.1.0`），登记 3 个真实上游程序：`base58`（bitcoin/libbase58，MIT）、`crc32`（lammertb/libcrc，MIT）、`siphash`（veorq/SipHash，CC0-1.0）。三者分别覆盖 encoding/checksum/keyed_hash；上游原件、许可证、unified diff、独立 Python oracle 和 9 组输入均在编译前冻结，`seal_external_corpus.py --check` 重新计算 oracle，`--mode external` 只接受固定路径，拒绝任意源码、诊断子集和原 12 程序清单替换。
+
+机器结果：3 程序、9 配置、27 次用例、6 个比较，全部配置通过、比较 complete，byte error 6/6 为零，R001/R002 12/12 独立正确，3 份离线 UI 生成；新增外部登记/哈希篡改/路径越界/失败模式测试后，Linux Python 3.12 全量 158 项通过、无跳过；Windows Python 3.10 为 98 项通过、60 项环境跳过（两者合计 158）。外部结果单独报告，不进入原 12 程序分母；`crc32`/`siphash` 与原集 `xor_checksum`/`rolling_hash` 的家族重叠已在报告中注明。
+
+当前只能标记“外部来源机器补充验证通过”。yyd 的原始 ELF 记录和 sjs 在不读取 yyd 标注内容前提下的独立复核尚未完成，`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保留；本分支待 sjs 审阅，不自行合并。
+
 ## 2026-11-27 UI迭代
 
 UI-01新增`python -m optipilot view`只读结果界面，生成可离线打开的HTML，展示三档状态与体积、配置和比较切换、R001/R002图表、原始工具输出、证据绑定及拒判原因。真实sidecar调用现有load_attribution重新核对ELF/执行/分析证据；缺sidecar、合成数据、partial及unavailable分别标示。没有新增编译参数、HTTP服务或浏览器执行，实验JSON契约和指标定义不变。

@@ -78,6 +78,14 @@ INTEG-01 先建立原始执行证据和最终结果投影检查；独立 ELF 指
 
 浏览器不执行编译/QEMU、不接收任意源码、不发起外部网络请求。mock显著标记；无sidecar只能声明记录校验，真实sidecar重验状态与其complete/partial/unavailable状态分别展示。JSON契约、编译基线和历史证据均不变。生成命令新增view，已有文件和本实验目录内输出禁止覆盖；HTML是生成时快照，非实时监测。实现、校验及剩余审阅见[界面说明](RESULTS_UI.md)、TASKS与STATUS。
 
+## ADR-017：外部来源采用独立登记模式
+
+2026-11-28：EVAL-02 需要在真实上游代码上补充验证，但现有 12 程序清单、标注和 12 程序复核校验器必须保持不变。新增固定入口 `evaluation/external/corpus.json` 和 `--mode external`，只接受 `evaluation/external/programs/<id>/main.c`、同目录 `cases/`、`upstream/`、`licenses/`、`adaptation/`、`oracles/` 的固定布局；源码、上游原件、许可、适配 diff、oracle 和用例均在编译前哈希，`seal_external_corpus.py --check` 重新计算 oracle。外部模式拒绝 `--diagnostic`、`--program` 和任意源码路径，原 `evaluation/corpus.json` 模式的路径、哈希、12 程序冻结和标注校验不变。
+
+外部评估复用真实 `run_experiment`、O0/O2/Os、RV64GC/LP64D、静态链接、受限进程组和归因 sidecar，但使用独立 evaluator/verifier、3 份 UI 和独立报告；不得把外部样本计入原 12 程序分母，也不得把外部来源自动当作家族隔离。首个外部集合为 libbase58（encoding）、libcrc（checksum）、SipHash（keyed_hash），每个 3 组输入、共 27 次用例、6 个比较；`crc32`/`siphash` 与原集的 `xor_checksum`/`rolling_hash` 家族重叠须在报告中明示。
+
+机器验证只产生“外部来源机器补充验证通过”；yyd 的原始 ELF 记录和 sjs 在不读取 yyd 标注内容前提下的独立复核完成前，`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false`。替代方案（只换清单文件名、复用 12 程序校验器、允许任意源码或把外部样本补进原分母）均被拒绝。影响文件：`evaluation/external/**`、`scripts/external_registry.py`、`scripts/run_evaluation_corpus.py`、`scripts/evaluate_attribution.py`、`scripts/verify_external_evaluation.py`、测试、CI、TASKS、STATUS、EVALUATION_EXECUTION 和本 ADR。
+
 ## 决策变更流程
 
 变更时新增 ADR 编号，记录问题、方案选择、替代方案、影响文件、版本迁移及验证结果。不得重用已有编号或改变历史 ADR 的原始含义。
