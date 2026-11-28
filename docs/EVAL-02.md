@@ -4,12 +4,10 @@
 
 本报告只覆盖登记在 `evaluation/external/corpus.json` 的 3 个外部程序。它不替换现有 12 程序冻结清单，不重新标注历史批次，也不构成外部金标准验收。双人人工复核尚未完成，当前结论只能标记为“外部来源机器补充验证通过”。QEMU 宿主耗时仅作诊断；不宣称目标处理器性能、普遍优化收益或自研编译算法收益。
 
-- 批次：`evaluation-9443fcda57664b6eb37a4e04ee534b04`
-- 实现提交：`3a436ffa68888ad31309e4e7bc3b3fd91b2b037b`
-- 证据清单：`bundle-sha256.json`（403 个文件）；`batch.json` 的 SHA-256 由 `external-verification.json` 绑定
-- 本地备份：`artifacts/eval-02-external-9443fcda57664b6eb37a4e04ee534b04.tar.xz`（732 KiB，SHA-256 `fcd689312cc2295d902a3ecb9192684dab66bbda3f2d1c3840b9718c3095aa25`）；CI 产物名为 `eval-02-external-py<版本>-<提交号>`
+- 批次：`evaluation-983aea1413b94bad87e6c4ea1d38837e`
+- 实现提交：`bfe376b82bab55cbfd974a14fe83cddb23ee06a4`
 - 来源候选、排除理由、许可证原文和适配策略：[evaluation/external/README.md](../evaluation/external/README.md)
-- 生成时间：2026-11-28T08:56:36.058322Z
+- 生成时间：2026-11-28T09:09:11.215300Z
 - `acceptance_ready`：`false`；`human_identity_verified`：`false`；`official_upload_verified`：`false`
 
 ## 外部来源与适配
@@ -69,8 +67,9 @@
 
 ## 证据与复现
 
-- 原始批次：`evaluation-9443fcda57664b6eb37a4e04ee534b04`
-- 归档清单：`bundle-sha256.json`（403 个文件）
+- 原始批次：`evaluation-983aea1413b94bad87e6c4ea1d38837e`
+- 归档清单：`bundle-sha256.json`（417 个文件）；`check_external_bundle.py --root` 已逐项校验
+- 本地备份：`artifacts/eval-02-external-983aea1413b94bad87e6c4ea1d38837e.tar.xz`（736 KiB，SHA-256 `f75b20c528f9ce9164a837730a61191adb5e710da14a13f34a8ec2fc9fd59c16`）
 - UI：`ui/` 下 3 份离线页面
 - 校验记录：`external-verification.json`
 
@@ -85,14 +84,8 @@ python -B scripts/verify_external_evaluation.py --output artifacts/external-eval
 ## 回归与环境
 
 - Ubuntu 24.04、Python 3.12.3、RISC-V GCC 13.3.0、binutils 2.42、QEMU 8.2.2；完整版本字符串在各 `result.json`。
-- Linux Python 3.12 全量 158 项测试通过、无跳过；Windows Python 3.10 为 98 项通过、60 项环境跳过。CI 另以 Python 3.10/3.12 矩阵运行本外部批次。
-- 外部登记、哈希篡改、路径越界、额外用例、未登记清单、诊断/子集拒绝均有边界测试；原 12 程序测试和冻结清单未改动。
-
-## CI 与可下载证据
-
-- [EVAL-02 external evaluation run 46128236865](https://github.com/Yyd666/riscv-team-project/actions/runs/46128236865) 在 `8825e9b` 上完成，Python 3.10/3.12 两个矩阵作业均 success；该提交只改 workflow，`3a436ff` 的实现文件未变。
-- 归档：`eval-02-external-py3.10-8825e9b...`（3,899,156 B）与 `eval-02-external-py3.12-8825e9b...`（3,899,209 B），保留 30 天；下载入口为 run 页面的 Artifacts 区域。
-- 本地证据备份为 `artifacts/eval-02-external-9443fcda...tar.xz`，SHA-256 `fcd689312cc2295d902a3ecb9192684dab66bbda3f2d1c3840b9718c3095aa25`；解压后按 `bundle-sha256.json` 逐项校验。
+- Linux Python 3.12 全量 159 项测试通过、无跳过；Windows Python 3.10 为 99 项通过、60 项环境跳过。CI 以 Python 3.10/3.12 矩阵运行外部批次。
+- 外部登记、哈希篡改、路径越界、额外用例、未登记清单、诊断/子集拒绝和 bundle 自校验均有边界测试；原 12 程序测试和冻结清单未改动。
 
 ## 人工复核状态
 

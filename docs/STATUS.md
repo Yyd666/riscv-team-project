@@ -30,7 +30,7 @@ Ubuntu Python 3.10/3.12 各 151 项无跳过，Windows Python 3.10 为 91 项通
 
 新增独立外部登记入口 `evaluation/external/corpus.json`（`external-0.1.0`），登记 3 个真实上游程序：`base58`（bitcoin/libbase58，MIT）、`crc32`（lammertb/libcrc，MIT）、`siphash`（veorq/SipHash，CC0-1.0）。三者分别覆盖 encoding/checksum/keyed_hash；上游原件、许可证、unified diff、独立 Python oracle 和 9 组输入均在编译前冻结，`seal_external_corpus.py --check` 重新计算 oracle，`--mode external` 只接受固定路径，拒绝任意源码、诊断子集和原 12 程序清单替换。
 
-机器结果：批次 `evaluation-9443fcda57664b6eb37a4e04ee534b04`（实现 `3a436ff`）包含 3 程序、9 配置、27 次用例、6 个比较，全部配置通过、比较 complete，byte error 6/6 为零，R001/R002 12/12 独立正确，3 份离线 UI 生成，`bundle-sha256.json` 403 个文件；新增外部登记/哈希篡改/路径越界/失败模式测试后，Linux Python 3.12 全量 158 项通过、无跳过；Windows Python 3.10 为 98 项通过、60 项环境跳过（两者合计 158）。外部结果单独报告，不进入原 12 程序分母；`crc32`/`siphash` 与原集 `xor_checksum`/`rolling_hash` 的家族重叠已在报告中注明。
+机器结果：批次 `evaluation-983aea1413b94bad87e6c4ea1d38837e`（实现 `bfe376b`）包含 3 程序、9 配置、27 次用例、6 个比较，全部配置通过、比较 complete，byte error 6/6 为零，R001/R002 12/12 独立正确，3 份离线 UI 生成，证据包含上游原件/适配 diff/oracle/许可证，`bundle-sha256.json` 417 个文件并通过自校验；新增外部登记/哈希篡改/路径越界/失败模式/bundle 自校验测试后，Linux Python 3.12 全量 159 项通过、无跳过；Windows Python 3.10 为 99 项通过、60 项环境跳过（两者合计 159）。外部结果单独报告，不进入原 12 程序分母；`crc32`/`siphash` 与原集 `xor_checksum`/`rolling_hash` 的家族重叠已在报告中注明。
 
 [EVAL-02 CI run 46128236865](https://github.com/Yyd666/riscv-team-project/actions/runs/46128236865) 在 `8825e9b` 上以 Python 3.10/3.12 矩阵通过，两个归档分别约 3.9 MB。当前只能标记“外部来源机器补充验证通过”。yyd 的原始 ELF 记录和 sjs 在不读取 yyd 标注内容前提下的独立复核尚未完成，`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保留；本分支待 sjs 审阅，不自行合并。
 

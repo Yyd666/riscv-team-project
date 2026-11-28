@@ -13,7 +13,12 @@ on:
       - 'scripts/evaluate_attribution.py'
       - 'scripts/verify_external_evaluation.py'
       - 'scripts/check_external_bundle.py'
+      - 'scripts/evidence_hashes.py'
+      - 'backend/app/**'
       - 'backend/tests/test_external_registry.py'
+      - 'contracts/**'
+      - 'config/**'
+      - 'requirements-foundation.txt'
   pull_request:
     paths:
       - '.github/workflows/external-evaluation.yml'
@@ -25,7 +30,12 @@ on:
       - 'scripts/evaluate_attribution.py'
       - 'scripts/verify_external_evaluation.py'
       - 'scripts/check_external_bundle.py'
+      - 'scripts/evidence_hashes.py'
+      - 'backend/app/**'
       - 'backend/tests/test_external_registry.py'
+      - 'contracts/**'
+      - 'config/**'
+      - 'requirements-foundation.txt'
 
 permissions:
   contents: read
