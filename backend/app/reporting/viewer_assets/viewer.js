@@ -43,7 +43,7 @@
   $('summary').append(
     stat('有限候选推荐', selected || '无推荐', '完整 .text 最小的通过配置'),
     stat('推荐 .text 大小', number(recommended ? metrics(recommended).text_section_bytes : null), '字节 · 含启动代码及静态库'),
-    stat('相对 O2 减少', reduction === null ? '—' : signed(reduction), '字节 · 仅静态体积差额'),
+    stat('相对 O2 减少', reduction === null ? '—' : number(reduction), '字节 · 仅静态体积差额'),
     stat('登记用例通过', casesPassed + ' / ' + variants.length * experiment.inputs.length, passed.length + ' / ' + variants.length + ' 配置通过全部门控')
   );
   const maxText = Math.max(1, ...passed.map(v => metrics(v).text_section_bytes));
@@ -109,7 +109,7 @@
     $('pair-status').textContent = (experiment.is_mock ? '合成归因 · 无真实证据验证' : '归因文件与当前证据已重验') + ' ｜ ' + attr.reference_profile + ' → ' + attr.candidate_profile + ' ｜ ' + (names[attr.status] || attr.status) + (attr.reason ? ' ｜ ' + attr.reason : '');
     const snapshots = [attr.snapshots?.reference ?? null, attr.snapshots?.candidate ?? null];
     // Unknown bytes and non-applicable rules never get a full successful chart.
-    if (ruleMap.R001?.status === 'verified' && snapshots.every(s => s !== null)) {
+    if (ruleMap.R001?.status === 'verified' && snapshots.every(s => s !== null && s.unclassified_bytes === 0)) {
       const maximum = Math.max(1,...snapshots.map(s => s.kernel_code_bytes));
       snapshots.forEach(snapshot => {
         const row = text('div','','encoding-row');
@@ -162,7 +162,7 @@
     const option = text('option',attr.reference_profile + ' → ' + (attr.candidate_profile || '无候选') + ' · ' + (names[attr.status] || attr.status));
     option.value = String(index);$('pair-select').append(option);
   });
-  if (!data.attributions.length) {const option = text('option','未提供归因');$('pair-select').append(option);$('pair-select').disabled = true;}
+  if (!data.attributions.length) {const option = text('option','未提供归因');option.value = '0';$('pair-select').append(option);$('pair-select').disabled = true;}
   const initial = Math.max(0,data.attributions.findIndex(p => p.document.candidate_profile === 'Os'));
   $('pair-select').value = String(initial);
   $('pair-select').addEventListener('change',event => renderPair(Number(event.target.value)));

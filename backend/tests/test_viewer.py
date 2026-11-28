@@ -176,6 +176,78 @@ class ViewerTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()):
                 self.assertEqual(main(['view','--experiment',str(source),'--output',str(target)]), 2)
 
+    def test_missing_or_directory_inputs_return_exit_2(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            missing_json = root / 'missing.json'
+            existing_dir = root / 'experiment-dir'
+            existing_dir.mkdir()
+            valid_source = self.save_result(root / 'valid')
+            missing_attr = root / 'missing-attribution.json'
+            output = root / 'viewer.html'
+
+            cases = [
+                ['view', '--experiment', str(missing_json), '--output', str(output)],
+                ['view', '--experiment', str(existing_dir), '--output', str(output)],
+                [
+                    'view', '--experiment', str(valid_source), '--attribution',
+                    str(missing_attr), '--output', str(output),
+                ],
+            ]
+            for arguments in cases:
+                with self.subTest(arguments=arguments):
+                    stderr = io.StringIO()
+                    with redirect_stderr(stderr):
+                        self.assertEqual(main(arguments), 2)
+                    payload = json.loads(stderr.getvalue())
+                    self.assertEqual(payload['error']['code'], 'INVALID_REQUEST')
+
+    def test_missing_real_evidence_artifact_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = self.real_mode_fixture(root)
+            (root / 'O0/analysis/readelf-symbols.txt').unlink()
+            with self.assertRaises(ReportInputError):
+                build_view_data(source)
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                self.assertEqual(
+                    main(['view', '--experiment', str(source), '--output', str(root / 'viewer.html')]),
+                    2,
+                )
+
+    def test_large_evidence_preview_truncates_at_64kib_and_hashes_full_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = self.real_mode_fixture(root)
+            artifact = root / 'O0/analysis/objdump-kernel.txt'
+            content = artifact.read_bytes() + b'\n' + b'A' * 70000
+            artifact.write_bytes(content)
+            record_path = root / 'O0/analysis/record.json'
+            record = json.loads(record_path.read_text(encoding='utf-8'))
+            record['artifact_sha256']['disassembly'] = hashlib.sha256(content).hexdigest()
+            record_path.write_text(json.dumps(record), encoding='utf-8')
+            generate_attributions(source)
+
+            data = build_view_data(source)
+            preview = data['attributions'][0]['previews']['O0-disassembly']
+            self.assertTrue(preview['truncated'])
+            self.assertEqual(len(preview['text']), 65536)
+            self.assertEqual(preview['text'], content[:65536].decode('utf-8'))
+
+    def test_viewer_css_clean_formatting_and_offline_safety(self):
+        css = (ROOT / 'backend/app/reporting/viewer_assets/viewer.css').read_text(encoding='utf-8')
+        indentation = [len(line) - len(line.lstrip(' ')) for line in css.splitlines()]
+        self.assertLessEqual(max(indentation, default=0), 16)
+        for forbidden in ('http://', 'https://', 'url(', '@import', 'data:'):
+            self.assertNotIn(forbidden, css)
+        self.assertEqual(css.count('{'), css.count('}'))
+
+    def test_viewer_js_empty_attribution_select_and_r001_guard(self):
+        js = (ROOT / 'backend/app/reporting/viewer_assets/viewer.js').read_text(encoding='utf-8')
+        self.assertTrue("option.value = '0'" in js or 'option.value = "0"' in js)
+        self.assertIn('s.unclassified_bytes === 0', js)
+
 
 if __name__ == '__main__':
     unittest.main()

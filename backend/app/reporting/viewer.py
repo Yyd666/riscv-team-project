@@ -22,16 +22,39 @@ def _read(path: Path) -> bytes:
     return content
 
 
+def _resolve_existing_file(path: Path, label: str) -> Path:
+    try:
+        resolved = path.resolve(strict=True)
+    except (FileNotFoundError, IsADirectoryError, NotADirectoryError) as error:
+        raise ReportInputError(f'{label} does not exist or is not a file: {path}') from error
+    if not resolved.is_file():
+        raise ReportInputError(f'{label} does not exist or is not a file: {path}')
+    return resolved
+
+
+def _read_preview_and_sha256(path: Path, limit: int = 65536) -> tuple[bytes, bool, str]:
+    preview = bytearray()
+    digest = hashlib.sha256()
+    total = 0
+    with path.open('rb') as stream:
+        while chunk := stream.read(65536):
+            digest.update(chunk)
+            if len(preview) < limit:
+                preview.extend(chunk[:limit - len(preview)])
+            total += len(chunk)
+    return bytes(preview), total > limit, digest.hexdigest()
+
+
 def build_view_data(source: Path, attribution_paths: list[Path] | None = None) -> dict:
     """Use the existing schema, selection and real attribution evidence gates."""
-    source = source.resolve(strict=True)
+    source = _resolve_existing_file(source, 'Experiment')
     raw = _read(source)
     try:
         result = validate_result(json.loads(raw))
     except (ValueError, UnicodeError) as error:
         raise ReportInputError(f'Invalid experiment JSON: {error}') from error
     # Prevent mismatched parsing/binding if an input changed during reading.
-    if source.read_bytes() != raw:
+    if _read(source) != raw:
         raise ReportInputError('Experiment JSON changed while building the viewer')
     paths = attribution_paths
     if paths is None:
@@ -42,7 +65,7 @@ def build_view_data(source: Path, attribution_paths: list[Path] | None = None) -
     seen = set()
     inputs = {source: raw}
     for path in paths:
-        path = path.resolve(strict=True)
+        path = _resolve_existing_file(path, 'Attribution')
         if not path.is_relative_to(source.parent):
             raise ReportInputError('Attribution must stay inside its experiment directory')
         sidecar_raw = _read(path)
@@ -57,15 +80,17 @@ def build_view_data(source: Path, attribution_paths: list[Path] | None = None) -
             for row in attribution['evidence']:
                 if row['kind'] not in {'disassembly', 'symbol_table', 'section_table'}:
                     continue
-                artifact = (source.parent / row['artifact_path']).resolve(strict=True)
+                artifact = (source.parent / row['artifact_path']).resolve()
                 if not artifact.is_relative_to(source.parent):
                     raise ReportInputError('Evidence preview escapes experiment directory')
-                content = _read(artifact)
-                if hashlib.sha256(content).hexdigest() != row['artifact_sha256']:
+                content, truncated, digest = _read_preview_and_sha256(
+                    _resolve_existing_file(artifact, 'Evidence artifact')
+                )
+                if digest != row['artifact_sha256']:
                     raise ReportInputError('Evidence changed while capturing its preview')
                 previews[row['id']] = {
                     'text': content[:65536].decode('utf-8', errors='replace'),
-                    'truncated': len(content) > 65536,
+                    'truncated': truncated,
                 }
         pairs.append({
             'document': attribution,
@@ -75,7 +100,7 @@ def build_view_data(source: Path, attribution_paths: list[Path] | None = None) -
             'previews': previews,
         })
     for path, content in inputs.items():
-        if path.read_bytes() != content:
+        if _read(path) != content:
             raise ReportInputError('Input changed while verifying the viewer')
     return {
         'viewer_version': '0.1.0',
@@ -107,7 +132,7 @@ def render_view(data: dict) -> str:
 
 
 def write_view(source: Path, output: Path, *, attribution_paths: list[Path] | None = None) -> Path:
-    source = source.resolve(strict=True)
+    source = _resolve_existing_file(source, 'Experiment')
     output = output.resolve()
     if output.suffix.lower() != '.html':
         raise ReportInputError('Viewer output must use the .html extension')

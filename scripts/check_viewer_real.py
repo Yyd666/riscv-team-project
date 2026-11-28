@@ -30,7 +30,8 @@ def check(output: Path) -> dict:
                                       load_baseline(ROOT), require_attribution=True)
     if code != 4:
         raise ValueError(f'Expected missing-O2 exit 4, got {code}')
-    if not all(p['document']['status'] == 'unavailable' for p in build_view_data(missing)['attributions']):
+    missing_attributions = build_view_data(missing)['attributions']
+    if not missing_attributions or any(p['document']['status'] != 'unavailable' for p in missing_attributions):
         raise ValueError('Missing reference was presented as complete')
     write_view(missing, output/'missing-o2.html')
     negatives = []
