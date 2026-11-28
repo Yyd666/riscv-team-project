@@ -91,6 +91,11 @@ def seal(spec: dict) -> dict:
         if not isinstance(upstream.get("path"), str) or not upstream["path"]:
             raise ValueError("Upstream source path is missing: " + program)
         upstream_file = inside(upstream["file"])
+        project_dir = upstream["project"].rsplit("/", 1)[-1].lower()
+        if upstream_file.parent.name.lower() != project_dir:
+            raise ValueError("Upstream file is not under its project directory: " + program)
+        if upstream_file.name != PurePosixPath(upstream["path"]).name:
+            raise ValueError("Upstream path does not match the registered file: " + program)
         upstream["file_sha256"] = sha(upstream_file)
         license_file = inside(upstream["license_file"])
         license_name = license_file.name.upper()
