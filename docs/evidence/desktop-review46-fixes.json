@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-29",
+  "base_commit": "a716df1b06891caac000ad39dfc6ca87711eb163",
+  "branch": "codex/desktop-review46-fixes",
+  "scope": "Desktop boundary regression and Windows-to-WSL backend integration; not a new native-window or official acceptance claim",
+  "source_sha256_lf": {
+    "desktop/runtime.py": "01e58d120f15aefe5488c23cd1dd0ae25153de748ce2dee717bcb4f670c99d6c",
+    "desktop/worker.py": "9abd4642738fd1efc302c8fda335e00c4e2b738c2b412d4d693b37888b9d1bfa",
+    "desktop/data.py": "909455f584d8468f7491f5ad144cdaea5b5d4a9470630561c0c1899c0d675da2",
+    "desktop/ui/app.js": "75714e5becb3a72732ee63dbbf829b224e2a1a450f94dc820f9e2a76ebf1ba50",
+    "backend/tests/test_desktop.py": "068705eb9a98c669c79d4d8b131ab2b620fe66080b1160bddd56174be78febee",
+    "desktop/tests/ui.test.cjs": "885a444e4b38dee5f14cb526814ffda10697e7da824d19aeec05286ab7837fbc"
+  },
+  "tests": {
+    "windows": {
+      "total": 49,
+      "passed": 48,
+      "skipped": 1,
+      "skip_reason": "Linux SIGINT/process-group cleanup"
+    },
+    "wsl": {
+      "total": 49,
+      "passed": 49,
+      "skipped": 0
+    },
+    "frontend": {
+      "total": 15,
+      "passed": 15
+    },
+    "foundation": true,
+    "design_contracts": true
+  },
+  "controlled_fixtures_only": [
+    "late success/failure/rejection after overview",
+    "new selection after an old pending report",
+    "mixed corpus/mock/snapshot/baseline metadata",
+    "unusable or malformed first candidate",
+    "explicit interpreter precedence",
+    "shared monotonic deadline and exhausted budget"
+  ],
+  "real_backend_run": {
+    "experiment_id": "exec-0e7e14e3e1ef4724b0301494b471df65",
+    "benchmark_id": "sum_u32",
+    "result_path": "artifacts/desktop-runs/sum_u32-20261129-120535-d8660726/exec-0e7e14e3e1ef4724b0301494b471df65/result.json",
+    "result_sha256": "80ec74f5f3faed96bf52c95c23679e0e46933af91277baccca2fae909f48f013",
+    "execution_sha256": "f0b5659a79892f764a321df6d765e3d56078e972e51aea25ae10a427ebf5fbce",
+    "is_mock": false,
+    "configurations": 3,
+    "case_executions": 9,
+    "case_executions_passed": 9,
+    "selection": {
+      "objective": "min_text_section_bytes",
+      "optimization": "Os",
+      "evidence": "static_size_only"
+    },
+    "environment": {
+      "wsl": true,
+      "distro": "Ubuntu-24.04",
+      "backend": "wsl",
+      "run_ready": true,
+      "probe_timeout_s": 30,
+      "message": "真实执行环境可用",
+      "missing": [],
+      "python": "/home/optipilot/optipilot-wsl/bin/python"
+    },
+    "explicit_wsl_python": false,
+    "report_rechecked": true,
+    "independent_gnu_execution_check_exit": 0,
+    "raw_artifacts_in_git": false,
+    "raw_artifacts_scope": "Retained locally; hashes are traceability, not a published raw-evidence bundle"
+  },
+  "limitations": {
+    "new_native_window_acceptance": false,
+    "second_machine_acceptance": false,
+    "standalone_exe_acceptance": false,
+    "official_upload_verified": false,
+    "human_identity_verified": false,
+    "acceptance_ready": false,
+    "formal_evaluation_denominators_changed": false
+  }
+}

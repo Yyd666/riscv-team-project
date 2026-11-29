@@ -43,6 +43,8 @@ def metadata(data: dict, path: Path | None, group: dict, *, item_id=None, displa
         'display': display or data['benchmark_id'].replace('_', ' '),
         'program': data['benchmark_id'], 'group': group['key'], 'group_label': group['label'],
         'experiment_id': data['experiment_id'], 'is_mock': data['is_mock'],
+        'corpus_version': data['corpus_version'], 'baseline_version': data['baseline_version'],
+        'baseline_config_sha256': data['baseline_config_sha256'],
         'created_at': data['created_at'], 'profiles': [v['optimization'] for v in variants],
         'statuses': {v['optimization']: v['status'] for v in variants},
         'selection': optimization, 'text_section_bytes': size,

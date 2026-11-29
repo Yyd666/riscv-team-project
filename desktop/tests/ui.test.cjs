@@ -34,6 +34,7 @@ function setup(status) {
   vm.runInContext(`
     state.runJob = 'controlled-job';
     reviewRefreshCatalog = refreshCatalog;
+    reviewSelectExperiment = selectExperiment;
     state.catalog = { experiments: [{id:'failed-record', result_path:'/fixture/result.json'}] };
     refreshCatalog = async () => { reviewCalls.refresh++; };
     selectExperiment = async (id) => { reviewCalls.selected.push(id); };
@@ -149,14 +150,17 @@ test('batch overview isolates groups and excludes null selection from deltas', (
       ],
       experiments: [
         { id: 'dot_i32', group: 'm2', group_label: 'M2 原 12 程序', profiles: ['O0','O2','Os'],
+          is_mock:false, snapshot:false, corpus_version:'0.1.1', baseline_version:'0.1.0', baseline_config_sha256:'fixed',
           statuses: {O0:'passed',O2:'passed',Os:'passed'}, selection: 'Os',
           text_section_bytes: 329746, compare_delta: -60, cases_passed: 9, cases_total: 9,
           configurations_passed: 3, configurations_total: 3, attribution_count: 2 },
         { id: 'failed_prog', group: 'm2', group_label: 'M2 原 12 程序', profiles: ['O0','O2','Os'],
+          is_mock:false, snapshot:false, corpus_version:'0.1.1', baseline_version:'0.1.0', baseline_config_sha256:'fixed',
           statuses: {O0:'compile_error',O2:'compile_error',Os:'compile_error'}, selection: null,
           text_section_bytes: null, compare_delta: null, cases_passed: 0, cases_total: 9,
           configurations_passed: 0, configurations_total: 3, attribution_count: 0 },
         { id: 'crc32', group: 'eval-02', group_label: 'EVAL-02 外部来源', profiles: ['O0','O2','Os'],
+          is_mock:false, snapshot:false, corpus_version:'external-0.1.1', baseline_version:'0.1.0', baseline_config_sha256:'fixed',
           statuses: {O0:'passed',O2:'passed',Os:'passed'}, selection: 'Os',
           text_section_bytes: 337605, compare_delta: -12, cases_passed: 9, cases_total: 9,
           configurations_passed: 3, configurations_total: 3, attribution_count: 2 },
@@ -168,6 +172,10 @@ test('batch overview isolates groups and excludes null selection from deltas', (
   assert.equal(panel.hidden, false);
   assert.equal(nodes.get('report-frame').hidden, true);
   assert.equal(panel.children.length, 3); // 1 banner + 2 isolated group sections
+  const kpis = panel.children.slice(1).map(card => card.children.find(n => n.className === 'overview-kpis'));
+  assert.ok(kpis.every(Boolean));
+  assert.equal(kpis[0].children[1].children[1].textContent, '3/6 · 9/18');
+  assert.equal(kpis[1].children[1].children[1].textContent, '3/3 · 9/9');
   const summaryM2 = vm.runInContext("summarizeGroup(state.catalog.experiments.filter(e => e.group === 'm2'))", context);
   assert.equal(summaryM2.recos.Os, 1);
   assert.equal(summaryM2.recos.none, 1);
@@ -202,4 +210,94 @@ test('refreshCatalog updates catalog before slow environment probe finishes', as
   assert.equal(calls.refresh, 1);
   vm.runInContext(`finishEnv({run_ready:true, backend:'wsl', distro:'Ubuntu-Dev'});`, context);
   await pending;
+});
+
+test('overview ignores an older report success, failure or rejection', async () => {
+  for (const outcome of ['success', 'failure', 'rejection']) {
+    const { context, nodes } = setup({});
+    vm.runInContext(`
+      state.catalog = {count:1, groups:[{key:'local',label:'本地'}], experiments:[
+        {id:'old',display:'old',group:'local',group_label:'本地',profiles:[],statuses:{}}
+      ]};
+      window.pywebview.api.report = () => new Promise((resolve,reject) => {finishReport=resolve;failReport=reject;});
+    `, context);
+    const pending = vm.runInContext('reviewSelectExperiment("old")', context);
+    assert.equal(vm.runInContext('state.busy', context), true);
+    vm.runInContext('showOverview()', context);
+    if (outcome === 'rejection') vm.runInContext('failReport(new Error("old request"))', context);
+    else vm.runInContext(`finishReport(${outcome === 'success'
+      ? '{ok:true, html:"old report", item:state.catalog.experiments[0]}'
+      : '{ok:false, error:"old error"}'})`, context);
+    await pending;
+    assert.equal(vm.runInContext('state.selected', context), null);
+    assert.equal(nodes.get('report-title').textContent, '按来源隔离的实验总览');
+    assert.equal(nodes.get('overview-panel').hidden, false);
+    assert.equal(nodes.get('report-frame').hidden, true);
+    assert.equal(nodes.get('error').hidden, true);
+    assert.equal(nodes.get('open-browser').disabled, true);
+  }
+});
+
+test('an old report cannot replace a newer selection after visiting overview', async () => {
+  const { context, nodes } = setup({});
+  vm.runInContext(`
+    state.catalog = {count:2, groups:[{key:'local',label:'本地'}], experiments:['old','new'].map(id =>
+      ({id,display:id,group:'local',group_label:'本地',profiles:[],statuses:{}}))};
+    finishReports = {};
+    window.pywebview.api.report = id => new Promise(resolve => {finishReports[id]=resolve;});
+  `, context);
+  const old = vm.runInContext('reviewSelectExperiment("old")', context);
+  vm.runInContext('showOverview()', context);
+  const current = vm.runInContext('reviewSelectExperiment("new")', context);
+  vm.runInContext('finishReports.old({ok:true,html:"old report",item:state.catalog.experiments[0]})', context);
+  await old;
+  assert.equal(vm.runInContext('state.busy', context), true);
+  assert.equal(nodes.get('report-frame').hidden, true);
+  vm.runInContext('finishReports.new({ok:true,html:"new report",item:state.catalog.experiments[1]})', context);
+  await current;
+  assert.equal(vm.runInContext('state.selected', context), 'new');
+  assert.equal(nodes.get('report-title').textContent, 'new');
+  assert.equal(nodes.get('report-frame').srcdoc, 'new report');
+  assert.equal(nodes.get('overview-panel').hidden, true);
+  assert.equal(nodes.get('open-browser').disabled, false);
+});
+
+test('only uniform registered real-record groups may show aggregate KPIs', () => {
+  const { context } = setup({});
+  vm.runInContext(`
+    registered = {is_mock:false,snapshot:false,corpus_version:'0.1.1',baseline_version:'0.1.0',
+      baseline_config_sha256:'fixed-baseline',profiles:['O0','O2','Os']};
+  `, context);
+  assert.equal(vm.runInContext("canSummarizeGroup({key:'m2'}, [registered, {...registered}])", context), true);
+  assert.equal(vm.runInContext("canSummarizeGroup({key:'eval-02'}, [{...registered,snapshot:true}])", context), true);
+  for (const group of ['local', 'desktop']) {
+    assert.equal(vm.runInContext(`canSummarizeGroup({key:'${group}'}, [registered])`, context), false);
+  }
+  for (const change of [
+    "{is_mock:true}", "{snapshot:true}", "{corpus_version:'external-0.1.1'}",
+    "{baseline_version:'other'}", "{baseline_config_sha256:'other'}",
+    "{corpus_version:undefined}", "{profiles:['O2']}",
+  ]) {
+    assert.equal(vm.runInContext(`canSummarizeGroup({key:'m2'}, [registered, {...registered,...${change}}])`, context), false);
+  }
+});
+
+test('local imports show corpus versions individually without mixed statistics', () => {
+  const { context, nodes } = setup({});
+  vm.runInContext(`
+    state.catalog={count:2,groups:[{key:'local',label:'本地文件夹'}],experiments:
+      ['0.1.1','external-0.1.1'].map((version,i)=>({id:'fixture-'+i,group:'local',profiles:[],
+        corpus_version:version,is_mock:i===0,snapshot:false,selection:'Os',compare_delta:-60,
+        configurations_passed:3,configurations_total:3,cases_passed:9,cases_total:9}))};
+    showOverview();
+  `, context);
+  function descendants(node) { return [node, ...node.children.flatMap(descendants)]; }
+  const rendered = descendants(nodes.get('overview-panel'));
+  assert.equal(rendered.filter(n => n.className === 'overview-kpis').length, 0);
+  const labels = rendered.map(n => n.textContent);
+  assert.ok(labels.includes('语料 0.1.1'));
+  assert.ok(labels.includes('语料 external-0.1.1'));
+  assert.ok(labels.includes('合成演示'));
+  assert.ok(labels.includes('记录校验'));
+  assert.ok(labels.some(s => s.startsWith('本组不计算汇总')));
 });

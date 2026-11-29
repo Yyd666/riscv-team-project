@@ -12,6 +12,7 @@ const state = {
   runResult: null,
   environment: null,
   environmentChecking: false,
+  reportRequest: 0,
 };
 
 const els = {
@@ -361,9 +362,19 @@ function updateHeader(item) {
 const GROUP_SCOPE_NOTES = {
   m2: "开发与留出 12 程序家族（MIT）· 独立批次统计",
   "eval-02": "外部开源程序补充验证 · 不计入原 12 程序分母",
-  desktop: "本机 WSL2 / Linux 桌面实时执行记录",
-  local: "本地打开的实验目录 · 逐份单独校验",
+  desktop: "多次桌面运行 · 仅逐项展示，不合并统计",
+  local: "本地导入记录 · 批次与来源未确认，仅逐项展示",
 };
+
+function canSummarizeGroup(group, items) {
+  if (!["m2", "eval-02"].includes(group.key) || !items.length) return false;
+  if (items.some(item => item.is_mock !== false || ![true, false].includes(item.snapshot))) return false;
+  for (const field of ["corpus_version", "baseline_version", "baseline_config_sha256", "snapshot"]) {
+    const values = new Set(items.map(item => item[field]));
+    if (values.size !== 1 || items.some(item => item[field] == null || item[field] === "")) return false;
+  }
+  return items.every(item => item.profiles?.length === 3 && ["O0", "O2", "Os"].every(p => item.profiles.includes(p)));
+}
 
 function summarizeGroup(items) {
   const recos = { O0: 0, O2: 0, Os: 0, none: 0 };
@@ -406,6 +417,8 @@ function formatSignedBytes(value) {
 
 function showOverview() {
   if (!state.catalog) return;
+  state.reportRequest += 1;
+  els.frame.onload = null;
   state.selected = null;
   setActive("");
   setBusy(false);
@@ -424,7 +437,7 @@ function showOverview() {
 
   const banner = makeEl(
     "div",
-    "说明：推荐依据静态链接完整 .text 字节数（仅比较通过全部登记用例的 O0 / O2 / Os）。M2 原 12 程序与外部开源程序严格分表统计，不合并计算通过率或评估分母。",
+    "推荐依据静态链接完整 .text 字节数。仅对登记批次内同一版本、同为实测声明且记录类型一致的三档结果单独汇总；本地导入和桌面运行逐项展示，不合并通过率或平均体积差额。历史快照不代表当前证据已重验。",
     "overview-banner",
   );
   root.append(banner);
@@ -434,7 +447,7 @@ function showOverview() {
     const items = state.catalog.experiments.filter((entry) => entry.group === group.key);
     if (!items.length) continue;
     renderedGroups += 1;
-    const summary = summarizeGroup(items);
+    const summary = canSummarizeGroup(group, items) ? summarizeGroup(items) : null;
     const card = makeEl("section", "", `overview-group overview-group-${group.key}`);
     const head = makeEl("div", "", "overview-group-head");
     head.append(
@@ -443,30 +456,34 @@ function showOverview() {
     );
     card.append(head);
 
-    const kpis = makeEl("div", "", "overview-kpis");
-    const recoSummary = [`Os ${summary.recos.Os}`, `O2 ${summary.recos.O2}`, `O0 ${summary.recos.O0}`];
-    if (summary.recos.none) recoSummary.push(`无推荐 ${summary.recos.none}`);
-    const kpiRows = [
-      ["程序全通过", `${summary.allPassedPrograms} / ${items.length}`],
-      ["配置 / 用例通过", `${summary.configsPassed}/${summary.configsTotal} · ${summary.casesPassed}/${summary.casesTotal}`],
-      ["推荐档位分布", recoSummary.join(" · ")],
-      [
-        `相对 O2 平均 .text 差额（${summary.deltasCount} 项）`,
-        summary.avgDelta === null ? "—" : formatSignedBytes(summary.avgDelta),
-      ],
-    ];
-    for (const [label, value] of kpiRows) {
-      const box = makeEl("div", "", "overview-kpi");
-      box.append(makeEl("span", label), makeEl("strong", value));
-      kpis.append(box);
+    if (summary) {
+      const kpis = makeEl("div", "", "overview-kpis");
+      const recoSummary = [`Os ${summary.recos.Os}`, `O2 ${summary.recos.O2}`, `O0 ${summary.recos.O0}`];
+      if (summary.recos.none) recoSummary.push(`无推荐 ${summary.recos.none}`);
+      const kpiRows = [
+        ["记录内配置全通过", `${summary.allPassedPrograms} / ${items.length}`],
+        ["配置 / 用例通过", `${summary.configsPassed}/${summary.configsTotal} · ${summary.casesPassed}/${summary.casesTotal}`],
+        ["推荐档位分布", recoSummary.join(" · ")],
+        [
+          `相对 O2 平均 .text 差额（${summary.deltasCount} 项）`,
+          summary.avgDelta === null ? "—" : formatSignedBytes(summary.avgDelta),
+        ],
+      ];
+      for (const [label, value] of kpiRows) {
+        const box = makeEl("div", "", "overview-kpi");
+        box.append(makeEl("span", label), makeEl("strong", value));
+        kpis.append(box);
+      }
+      card.append(kpis);
+    } else {
+      card.append(makeEl("p", "本组不计算汇总：来源或批次未确认、存在演示数据，或版本/记录类型/配置集合不一致。以下数据仅表示各记录自身的校验结果。", "overview-scope"));
     }
-    card.append(kpis);
 
     const wrap = makeEl("div", "", "overview-table-wrap");
     const table = makeEl("table", "", "overview-table");
     const thead = document.createElement("thead");
     const hrow = document.createElement("tr");
-    for (const [col, cls] of [["程序", ""], ["来源", ""], ["三档状态", ""], ["推荐", ""], [".text", "num"], ["相对 O2", "num"], ["归因", "num"], ["", "num"]]) {
+    for (const [col, cls] of [["程序", ""], ["来源 / 语料版本", ""], ["配置状态", ""], ["推荐", ""], [".text", "num"], ["相对 O2", "num"], ["归因", "num"], ["", "num"]]) {
       hrow.append(makeEl("th", col, cls));
     }
     thead.append(hrow);
@@ -478,6 +495,7 @@ function showOverview() {
       const sourceLabel = item.is_mock ? "合成演示" : item.snapshot ? "历史快照" : "记录校验";
       const sourceTd = document.createElement("td");
       sourceTd.append(makeEl("span", sourceLabel, `tag ${item.is_mock || item.snapshot ? "warn" : "good"}`));
+      sourceTd.append(makeEl("div", `语料 ${item.corpus_version || "未知"}`, "overview-scope"));
       tr.append(sourceTd);
 
       const statusTd = makeEl("td", "", "status-cell");
@@ -618,6 +636,8 @@ async function selectExperiment(id, force = false) {
   if (state.busy) return;
   const item = state.catalog.experiments.find((entry) => entry.id === id);
   if (!item) return;
+  const request = ++state.reportRequest;
+  els.frame.onload = null;
   state.selected = id;
   setActive(id);
   const activeCard = [...els.groups.querySelectorAll(".exp-card")].find((card) => card.dataset.id === id);
@@ -636,12 +656,14 @@ async function selectExperiment(id, force = false) {
 
   try {
     const result = await api().report(id, Boolean(force));
+    if (request !== state.reportRequest || state.selected !== id) return;
     if (!result || !result.ok) {
       showError(result && result.error ? result.error : "报告生成失败");
       return;
     }
     updateHeader(result.item || item);
     els.frame.onload = () => {
+      if (request !== state.reportRequest || state.selected !== id) return;
       els.loading.hidden = true;
       setBusy(false);
     };
@@ -652,6 +674,7 @@ async function selectExperiment(id, force = false) {
     setStatus(`${mode} · ${kb} KB · ${pretty(id)}`);
     setBusy(false);
   } catch (error) {
+    if (request !== state.reportRequest || state.selected !== id) return;
     showError(error && error.message ? error.message : String(error));
   }
 }
