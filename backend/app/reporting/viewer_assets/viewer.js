@@ -6,6 +6,9 @@
   const number = value => typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('en-US') : '—';
   const signed = value => typeof value === 'number' ? (value > 0 ? '+' : '') + number(value) : '—';
   const names = {passed:'通过', compile_error:'编译失败', runtime_error:'运行失败', wrong_answer:'输出不符', timeout:'超时', output_limit:'输出超限', analysis_error:'分析失败', complete:'完整', partial:'部分解释', unavailable:'不可用', verified:'核算通过', abstained:'弃权', not_applicable:'不适用'};
+  const kindNames = {disassembly:'反汇编', symbol_table:'符号表', section_table:'节区表', attribution:'归因文件', executable:'可执行文件'};
+  const ruleNames = {R001:'R001 · 指令数量与编码分解', R002:'R002 · 函数内外体积分解'};
+  const envNames = {cc:'编译器', compiler:'编译器', cc_version:'编译器版本', cflags:'编译选项', qemu:'模拟器', qemu_version:'模拟器版本', objdump:'反汇编工具', readelf:'符号表工具', size:'体积工具', arch:'目标架构', isa:'指令集架构', abi:'ABI 规范', os:'操作系统', host:'宿主机', platform:'运行平台', kernel_symbol:'目标函数符号'};
   const text = (tag, value, className = '') => {
     const node = document.createElement(tag);
     node.textContent = String(value ?? '—');
@@ -31,7 +34,7 @@
   const reference = passed.find(v => v.optimization === 'O2');
   const reduction = reference && recommended ? metrics(reference).text_section_bytes - metrics(recommended).text_section_bytes : null;
   const casesPassed = variants.reduce((sum,v) => sum + v.runs.filter(r => r.status === 'passed').length,0);
-  $('provenance').textContent = experiment.is_mock ? '合成演示 · MOCK' : '真实记录声明 · is_mock=false';
+  $('provenance').textContent = experiment.is_mock ? '合成演示数据' : '实测记录声明 · 非合成数据';
   if (experiment.is_mock) $('provenance').classList.add('warn');
   $('notice').textContent = experiment.is_mock
     ? '合成演示数据：未执行编译、QEMU或原始ELF验证。图表不能作为实测结果。'
@@ -66,7 +69,7 @@
     $('profile-rows').append(tr);
   });
   $('selection-note').textContent = selected
-    ? '仅 passed 配置参与推荐；同体积时按 O2 → Os → O0 选择。相对直接使用 Os 的收益不在此推断。'
+    ? '仅通过全部校验的配置参与推荐；同体积时按 O2 → Os → O0 选择。相对直接使用 Os 的收益不在此推断。'
     : '没有通过全部门控的候选，不生成推荐。缺失或失败配置不以零字节表示。';
 
   function renderRuns(profile) {
@@ -77,12 +80,12 @@
     if (!variant.runs.length) root.append(text('p', '此配置没有执行用例。', 'caption'));
     variant.runs.forEach(run => {
       const details = document.createElement('details');
-      const summary = text('summary', run.case_id + ' · ' + (names[run.status] || run.status) + ' · exit ' + String(run.exit_code ?? '—'));
-      details.append(summary, text('pre', 'stdout: ' + JSON.stringify(run.stdout) + '\nstderr: ' + JSON.stringify(run.stderr) + '\nwall_time_ms（仅宿主诊断）: ' + number(run.wall_time_ms)));
+      const summary = text('summary', run.case_id + ' · ' + (names[run.status] || run.status) + ' · 退出码 ' + String(run.exit_code ?? '—'));
+      details.append(summary, text('pre', '标准输出: ' + JSON.stringify(run.stdout) + '\n标准错误: ' + JSON.stringify(run.stderr) + '\n宿主耗时（毫秒，仅作诊断）: ' + number(run.wall_time_ms)));
       root.append(details);
     });
     const commands = document.createElement('details');
-    commands.append(text('summary', '实际命令、诊断与kernel反汇编'), text('pre', JSON.stringify({compile_argv:variant.compile_argv,run_argv:variant.run_argv,analysis_argv:variant.analysis_argv,diagnostics:variant.diagnostics,kernel_disassembly:variant.kernel_disassembly}, null, 2)));
+    commands.append(text('summary', '查看实际命令、编译诊断与目标函数反汇编'), text('pre', JSON.stringify({compile_argv:variant.compile_argv,run_argv:variant.run_argv,analysis_argv:variant.analysis_argv,diagnostics:variant.diagnostics,kernel_disassembly:variant.kernel_disassembly}, null, 2)));
     root.append(commands);
   }
   variants.forEach(variant => {
@@ -123,7 +126,7 @@
         });
         row.append(label,track);$('encoding-chart').append(row);
       });
-      $('r001-equation').textContent = 'Δkernel = 数量项 ' + signed(attr.deltas.instruction_count_term_bytes) + ' + 编码项 ' + signed(attr.deltas.encoding_width_term_bytes) + ' + 未分类项 ' + signed(attr.deltas.unclassified_term_bytes) + ' = ' + signed(attr.deltas.kernel_delta_bytes) + ' B';
+      $('r001-equation').textContent = '目标函数增量 = 数量项 ' + signed(attr.deltas.instruction_count_term_bytes) + ' + 编码项 ' + signed(attr.deltas.encoding_width_term_bytes) + ' + 未分类项 ' + signed(attr.deltas.unclassified_term_bytes) + ' = ' + signed(attr.deltas.kernel_delta_bytes) + ' B';
     } else {
       empty('encoding-chart','R001 ' + (names[ruleMap.R001?.status] || '不可用') + '：证据不足，不展示完整编码分解。');
     }
@@ -137,14 +140,14 @@
         positive.style.width = (value > 0 ? value/maximum*100 : 0) + '%';
         chart.append(negative,positive);row.append(text('span',label),chart,text('strong',signed(value)));$('decomposition').append(row);
       });
-      $('r002-equation').textContent = 'Δ.text = Δkernel ' + signed(attr.deltas.kernel_delta_bytes) + ' + Δ函数外 ' + signed(attr.deltas.outside_kernel_delta_bytes) + ' = ' + signed(attr.deltas.text_delta_bytes) + ' B。函数外包含其他函数、静态库及节内填充，当前不再细分。';
+      $('r002-equation').textContent = '完整 .text 增量 = 目标函数增量 ' + signed(attr.deltas.kernel_delta_bytes) + ' + 函数外增量 ' + signed(attr.deltas.outside_kernel_delta_bytes) + ' = ' + signed(attr.deltas.text_delta_bytes) + ' B。函数外包含其他函数、静态库及节内填充，当前不再细分。';
     } else empty('decomposition','R002 ' + (names[ruleMap.R002?.status] || '不可用') + '：不生成完整函数内外分解。');
     attr.rules.forEach(rule => {
-      const box = text('article','','rule');box.append(badge(rule.status),text('strong',rule.rule_id),text('p',rule.summary));$('rule-details').append(box);
+      const box = text('article','','rule');box.append(badge(rule.status),text('strong',ruleNames[rule.rule_id] || rule.rule_id),text('p',rule.summary));$('rule-details').append(box);
     });
     attr.evidence.forEach(row => {
       const block = text('div','','evidence-item');
-      block.append(text('div',row.profile + ' · ' + row.kind + ' · ' + row.artifact_path,'evidence-title'),text('div','SHA-256  ' + row.artifact_sha256,'hash'),text('p',row.locator,'evidence-locator'));
+      block.append(text('div',row.profile + ' · ' + (kindNames[row.kind] || row.kind) + ' · ' + row.artifact_path,'evidence-title'),text('div','SHA-256  ' + row.artifact_sha256,'hash'),text('p',row.locator,'evidence-locator'));
       const preview = pair.previews?.[row.id];
       if (preview) {
         const details = document.createElement('details');details.className='evidence-preview';
@@ -167,8 +170,8 @@
   $('pair-select').value = String(initial);
   $('pair-select').addEventListener('change',event => renderPair(Number(event.target.value)));
   renderPair(initial);
-  metadata('environment',Object.entries(experiment.environment).concat([['基线版本',experiment.baseline_version],['语料版本',experiment.corpus_version],['源码SHA-256',experiment.source_sha256]]));
-  metadata('record-info', [['输入文件',data.result_filename],['result.json SHA-256',data.result_sha256],['基线配置SHA-256',experiment.baseline_config_sha256],['记录校验范围','Schema / 登记stdout哈希 / 推荐重算'],['生成范围',data.scope],['查看器版本',data.viewer_version]]);
+  metadata('environment',Object.entries(experiment.environment).map(([k,v]) => [envNames[k] || k, v]).concat([['基线版本',experiment.baseline_version],['语料版本',experiment.corpus_version],['源码 SHA-256',experiment.source_sha256]]));
+  metadata('record-info', [['输入文件',data.result_filename],['结果文件 SHA-256',data.result_sha256],['基线配置 SHA-256',experiment.baseline_config_sha256],['记录校验范围','结构校验 / 登记输出哈希 / 推荐规则重算'],['生成范围',data.scope],['查看器版本',data.viewer_version]]);
   $('raw-result').textContent = JSON.stringify(experiment,null,2);
   $('print').addEventListener('click',() => window.print());
 })();

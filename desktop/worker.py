@@ -16,6 +16,23 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _discover_python() -> str | None:
+    current = os.path.abspath(sys.executable)
+    for candidate in (
+        Path.home() / '.venvs/optipilot-check/bin/python',
+        Path.home() / 'optipilot-wsl/bin/python',
+        ROOT / '.venv-execution/bin/python',
+        ROOT / '.venv-foundation/bin/python',
+    ):
+        try:
+            # Keep symlink path unresolved: venv pythons symlink to system python3.
+            if candidate.is_file() and os.path.abspath(candidate) != current:
+                return str(candidate)
+        except OSError:
+            continue
+    return None
+
+
 def probe() -> dict:
     missing = []
     if sys.platform != 'linux':
@@ -37,8 +54,13 @@ def probe() -> dict:
                               text=True, timeout=2, check=False)
         if libc.returncode or not Path(libc.stdout.strip()).is_file():
             missing.append('RISC-V static libc')
-    return {'run_ready': not missing, 'missing': missing, 'python': sys.executable,
-            'message': '真实执行环境可用' if not missing else '缺少：' + '、'.join(missing)}
+    payload = {'run_ready': not missing, 'missing': missing, 'python': sys.executable,
+               'message': '真实执行环境可用' if not missing else '缺少：' + '、'.join(missing)}
+    if any(dep in missing for dep in ('jsonschema', 'rfc3339_validator')):
+        suggested = _discover_python()
+        if suggested:
+            payload['suggested_python'] = suggested
+    return payload
 
 
 def run(benchmark: str, profiles: list[str], output: Path) -> int:

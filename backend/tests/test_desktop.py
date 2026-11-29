@@ -333,6 +333,72 @@ with patch('optipilot.cli.main', cli):
         self.assertFalse(any(byte < 32 and byte not in (9, 10, 13) for byte in english))
         self.assertIn('Start-Desktop.cmd', (ROOT / 'desktop/run-desktop.cmd').read_text(encoding='utf-8'))
 
+    def test_high_dpi_window_geometry_scales_within_screen_bounds(self):
+        width, height, x, y, min_w, min_h = app._window_geometry(2560, 1600, 1.5)
+        self.assertEqual((width, height), (1380, 880))
+        self.assertEqual((min_w, min_h), (920, 620))
+        self.assertLessEqual((x + width) * 1.5, 2560)
+        self.assertLessEqual((y + height) * 1.5, 1600)
+        small = app._window_geometry(1920, 1080, 1.5)
+        self.assertLessEqual(small[0] * 1.5, 1920)
+        self.assertLessEqual(small[1] * 1.5, 1080)
+
+    def test_analyze_folder_imports_multiple_results_and_prunes_cache(self):
+        batch = self.root / 'batch-local'
+        for idx, name in enumerate(('a', 'b')):
+            sub = batch / 'experiments' / name
+            sub.mkdir(parents=True)
+            payload = document()
+            payload['is_mock'] = True
+            payload['experiment_id'] = f'exp-{idx}'
+            (sub / 'result.json').write_text(json.dumps(payload), encoding='utf-8')
+        answer = self.api.analyze_folder(str(batch))
+        self.assertTrue(answer['ok'], answer)
+        self.assertEqual(answer['found'], 2)
+        self.assertEqual(answer['added'], 2)
+        local_items = [item for item in self.api.catalog()['experiments'] if item['group'] == 'local']
+        self.assertEqual(len(local_items), 2)
+        cache = self.root / 'cache'
+        cache.mkdir(exist_ok=True)
+        (cache / 'keep.png').write_bytes(b'png')
+        for idx in range(4):
+            page = cache / f'page-{idx}.html'
+            page.write_text('html', encoding='utf-8')
+            os.utime(page, (1000 + idx, 1000 + idx))
+        app.Api._prune_cache(keep=2)
+        self.assertTrue((cache / 'keep.png').is_file())
+        self.assertEqual(sorted(p.name for p in cache.glob('*.html')), ['page-2.html', 'page-3.html'])
+
+    def test_wsl_suggested_python_auto_probe_without_shell(self):
+        first = subprocess.CompletedProcess([], 5, json.dumps({
+            'run_ready': False,
+            'missing': ['rfc3339_validator'],
+            'suggested_python': '/home/yyd/.venvs/optipilot-check/bin/python',
+            'message': '缺少：rfc3339_validator',
+        }).encode('utf-8'), b'')
+        second = subprocess.CompletedProcess([], 0, json.dumps({
+            'run_ready': True,
+            'missing': [],
+            'message': '真实执行环境可用',
+        }).encode('utf-8'), b'')
+        with patch.object(runtime.sys, 'platform', 'win32'), \
+                patch.object(runtime.shutil, 'which', return_value='wsl.exe'), \
+                patch.object(runtime, 'linux_path', return_value='/mnt/c/repository'), \
+                patch.dict(os.environ, {'OPTIPILOT_WSL_PYTHON': ''}, clear=False), \
+                patch.object(runtime.subprocess, 'run', side_effect=[first, second]) as run:
+            result = runtime.environment(ROOT)
+            self.assertTrue(result['run_ready'])
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(result['_prefix'][-1], '/home/yyd/.venvs/optipilot-check/bin/python')
+            for call in run.call_args_list:
+                self.assertNotIn('bash', call.args[0])
+                self.assertNotIn('sh', call.args[0])
+
+    def test_desktop_css_has_no_fixed_min_width_overflow_trap(self):
+        css = (ROOT / 'desktop/ui/style.css').read_text(encoding='utf-8')
+        self.assertNotIn('min-width: 900px', css)
+        self.assertIn('flex-wrap: wrap', css)
+
 
 if __name__ == '__main__':
     unittest.main()
