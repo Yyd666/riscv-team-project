@@ -479,7 +479,7 @@ noscript{
   main{
     padding:0 65px}
 }
-@media(max-width:1100px){
+@media(max-width:960px){
   .sidebar{
     width:180px;
     padding:28px 16px}
@@ -487,14 +487,16 @@ noscript{
     font-size:21px}
   main{
     margin-left:180px;
-    padding:0 23px}
+    padding:0 22px}
   .summary-grid{
-    gap:10px}
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px}
   .stat{
     padding:14px}
   .stat strong{
     font-size:25px}
-  .compare-grid{
+  .compare-grid,.rule-grid{
+    grid-template-columns:1fr;
     gap:12px}
   .panel{
     padding:17px}

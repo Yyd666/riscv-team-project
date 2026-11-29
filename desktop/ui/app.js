@@ -17,6 +17,9 @@ const els = {
   filters: $("filters"),
   search: $("search"),
   empty: $("empty"),
+  emptyOverview: $("empty-overview"),
+  overviewPanel: $("overview-panel"),
+  overviewBtn: $("overview-btn"),
   frame: $("report-frame"),
   loading: $("loading"),
   error: $("error"),
@@ -27,6 +30,9 @@ const els = {
   subtitle: $("report-subtitle"),
   kicker: $("report-kicker"),
   chips: $("report-chips"),
+  envDot: $("env-dot"),
+  envLabel: $("env-label"),
+  envSub: $("env-sub"),
   regenerate: $("regenerate"),
   openBrowser: $("open-browser"),
   reveal: $("reveal"),
@@ -94,7 +100,7 @@ async function loadBenchmarks() {
     for (const item of benchmarks) {
       const option = document.createElement("option");
       option.value = item.id;
-      option.textContent = `${item.id} · ${item.family || item.split}`;
+      option.textContent = item.name ? `${item.id} · ${item.name}` : `${item.id}（${item.family || item.split}）`;
       els.runBenchmark.append(option);
     }
   } catch (error) {
@@ -143,7 +149,11 @@ async function openLocalFolder() {
     state.filterGroup = "all";
     renderCatalog();
     await selectExperiment(result.item.id);
-    toast(`已分析：${result.item.display}`);
+    if (result.added && result.added > 1) {
+      toast(`已导入 ${result.added} 份实验，当前打开最新：${result.item.display}`);
+    } else {
+      toast(`已分析：${result.item.display}`);
+    }
   } catch (error) {
     toast(`打开文件夹失败：${error.message || error}`, true);
   }
@@ -243,6 +253,8 @@ function showError(error) {
   els.subtitle.textContent = "报告校验失败；不显示未经核验的推荐或通过率";
   els.loading.hidden = true;
   els.empty.hidden = true;
+  els.overviewPanel.hidden = true;
+  els.overviewBtn.classList.remove("active");
   els.frame.hidden = true;
   els.error.hidden = false;
   els.errorText.textContent = String(error || "未知错误");
@@ -259,17 +271,26 @@ function formatBytes(value) {
   return Number.isFinite(value) ? value.toLocaleString("zh-CN") : "";
 }
 
-function renderChips(item) {
+const STATUS_LABELS = {
+  passed: "通过",
+  compile_error: "编译失败",
+  runtime_error: "运行失败",
+  wrong_answer: "输出不符",
+  timeout: "超时",
+  output_limit: "输出超限",
+  analysis_error: "分析失败",
+};
 
+function renderChips(item) {
   els.chips.replaceChildren();
   const chips = [];
   if (item.selection) chips.push([`推荐 ${item.selection}`, "accent"]);
   if (item.cases_total) chips.push([`用例执行 ${item.cases_passed}/${item.cases_total}`, item.cases_passed === item.cases_total && item.configurations_passed === item.configurations_total ? "accent" : ""]);
   if (item.configurations_total) chips.push([`配置 ${item.configurations_passed}/${item.configurations_total}`, ""]);
   if (Number.isFinite(item.text_section_bytes)) chips.push([`.text ${formatBytes(item.text_section_bytes)} B`, ""]);
-  if (item.attribution_count) chips.push([`${item.attribution_count} 个归因 sidecar`, ""]);
-  if (item.is_mock) chips.push(["合成数据", ""]);
-  if (item.snapshot) chips.push(["历史快照 · 当前证据未重验", ""]);
+  if (item.attribution_count) chips.push([`${item.attribution_count} 份归因解释`, ""]);
+  if (item.is_mock) chips.push(["合成数据", "warn"]);
+  if (item.snapshot) chips.push(["历史快照 · 当前证据未重验", "warn"]);
   for (const [label, kind] of chips) {
     const chip = document.createElement("span");
     chip.className = "chip" + (kind ? ` ${kind}` : "");
@@ -279,18 +300,176 @@ function renderChips(item) {
 }
 
 function updateHeader(item) {
-  els.kicker.textContent = item.group_label.toUpperCase();
+  els.kicker.textContent = item.group_label;
   els.title.textContent = pretty(item.display || item.id);
-  const status = Object.entries(item.statuses)
-    .map(([profile, value]) => `${profile} ${value}`)
+  const status = Object.entries(item.statuses || {})
+    .map(([profile, value]) => `${profile} ${STATUS_LABELS[value] || value}`)
     .join(" · ");
-  const facts = [];
-  if (item.selection) facts.push(`推荐 ${item.selection}`);
-  if (item.cases_total) facts.push(`用例执行 ${item.cases_passed}/${item.cases_total}（已执行${item.cases_executed}次）`);
-  if (Number.isFinite(item.text_section_bytes)) facts.push(`.text ${formatBytes(item.text_section_bytes)} B`);
-  const scope = item.snapshot ? "历史快照 · 当前证据未重验" : "本次读取已核验 · 证据范围见报告";
-  els.subtitle.textContent = `${facts.length ? facts.join(" · ") : status || "无配置状态"} · ${scope}`;
+  const execNote = item.cases_total ? `共执行 ${item.cases_executed} 次` : "";
+  const scope = item.snapshot
+    ? "历史快照（当前原始 ELF 未重验）"
+    : "本次读取已核验 · 完整原始 ELF 证据可点右上角「浏览器」";
+  els.subtitle.textContent = [status || "无配置状态", execNote, scope].filter(Boolean).join(" · ");
   renderChips(item);
+}
+
+const GROUP_SCOPE_NOTES = {
+  m2: "开发与留出 12 程序家族（MIT）· 独立批次统计",
+  "eval-02": "外部开源程序补充验证 · 不计入原 12 程序分母",
+  desktop: "本机 WSL2 / Linux 桌面实时执行记录",
+  local: "本地打开的实验目录 · 逐份单独校验",
+};
+
+function summarizeGroup(items) {
+  const recos = { O0: 0, O2: 0, Os: 0, none: 0 };
+  let configsPassed = 0;
+  let configsTotal = 0;
+  let casesPassed = 0;
+  let casesTotal = 0;
+  let allPassedPrograms = 0;
+  const deltas = [];
+  for (const item of items) {
+    if (item.selection && recos[item.selection] !== undefined) recos[item.selection] += 1;
+    else recos.none += 1;
+    configsPassed += item.configurations_passed || 0;
+    configsTotal += item.configurations_total || 0;
+    casesPassed += item.cases_passed || 0;
+    casesTotal += item.cases_total || 0;
+    if (item.configurations_total && item.configurations_passed === item.configurations_total) {
+      allPassedPrograms += 1;
+    }
+    if (Number.isFinite(item.compare_delta)) deltas.push(item.compare_delta);
+  }
+  const avgDelta = deltas.length
+    ? Math.round(deltas.reduce((sum, v) => sum + v, 0) / deltas.length)
+    : null;
+  return { recos, configsPassed, configsTotal, casesPassed, casesTotal, allPassedPrograms, deltasCount: deltas.length, avgDelta };
+}
+
+function makeEl(tag, textValue = "", className = "") {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (textValue !== "") node.textContent = textValue;
+  return node;
+}
+
+function formatSignedBytes(value) {
+  if (!Number.isFinite(value)) return "—";
+  const prefix = value > 0 ? "+" : value < 0 ? "−" : "";
+  return `${prefix}${formatBytes(Math.abs(value))} B`;
+}
+
+function showOverview() {
+  if (!state.catalog) return;
+  state.selected = null;
+  setActive("");
+  setBusy(false);
+  clearError();
+  els.loading.hidden = true;
+  els.empty.hidden = true;
+  els.frame.hidden = true;
+  els.overviewPanel.hidden = false;
+  els.overviewBtn.classList.add("active");
+  els.kicker.textContent = "批次总览 · 来源隔离";
+  els.title.textContent = "按来源隔离的实验总览";
+  els.subtitle.textContent = "各语料来源单独统计分母；点击任意程序行即可打开 R001 / R002 详细归因报告。";
+  els.chips.replaceChildren();
+  const root = els.overviewPanel;
+  root.replaceChildren();
+
+  const banner = makeEl(
+    "div",
+    "说明：推荐依据静态链接完整 .text 字节数（仅比较通过全部登记用例的 O0 / O2 / Os）。M2 原 12 程序与外部开源程序严格分表统计，不合并计算通过率或评估分母。",
+    "overview-banner",
+  );
+  root.append(banner);
+
+  let renderedGroups = 0;
+  for (const group of state.catalog.groups) {
+    const items = state.catalog.experiments.filter((entry) => entry.group === group.key);
+    if (!items.length) continue;
+    renderedGroups += 1;
+    const summary = summarizeGroup(items);
+    const card = makeEl("section", "", `overview-group overview-group-${group.key}`);
+    const head = makeEl("div", "", "overview-group-head");
+    head.append(
+      makeEl("h3", `${group.label}（${items.length}）`),
+      makeEl("span", GROUP_SCOPE_NOTES[group.key] || "已校验实验记录", "overview-scope"),
+    );
+    card.append(head);
+
+    const kpis = makeEl("div", "", "overview-kpis");
+    const recoSummary = [`Os ${summary.recos.Os}`, `O2 ${summary.recos.O2}`, `O0 ${summary.recos.O0}`];
+    if (summary.recos.none) recoSummary.push(`无推荐 ${summary.recos.none}`);
+    const kpiRows = [
+      ["程序全通过", `${summary.allPassedPrograms} / ${items.length}`],
+      ["配置 / 用例通过", `${summary.configsPassed}/${summary.configsTotal} · ${summary.casesPassed}/${summary.casesTotal}`],
+      ["推荐档位分布", recoSummary.join(" · ")],
+      [
+        `相对 O2 平均 .text 差额（${summary.deltasCount} 项）`,
+        summary.avgDelta === null ? "—" : formatSignedBytes(summary.avgDelta),
+      ],
+    ];
+    for (const [label, value] of kpiRows) {
+      const box = makeEl("div", "", "overview-kpi");
+      box.append(makeEl("span", label), makeEl("strong", value));
+      kpis.append(box);
+    }
+    card.append(kpis);
+
+    const wrap = makeEl("div", "", "overview-table-wrap");
+    const table = makeEl("table", "", "overview-table");
+    const thead = document.createElement("thead");
+    const hrow = document.createElement("tr");
+    for (const [col, cls] of [["程序", ""], ["来源", ""], ["三档状态", ""], ["推荐", ""], [".text", "num"], ["相对 O2", "num"], ["归因", "num"], ["", "num"]]) {
+      hrow.append(makeEl("th", col, cls));
+    }
+    thead.append(hrow);
+    table.append(thead);
+    const tbody = document.createElement("tbody");
+    for (const item of items) {
+      const tr = makeEl("tr", "", "overview-row");
+      tr.append(makeEl("td", pretty(item.display || item.id)));
+      const sourceLabel = item.is_mock ? "合成演示" : item.snapshot ? "历史快照" : "记录校验";
+      const sourceTd = document.createElement("td");
+      sourceTd.append(makeEl("span", sourceLabel, `tag ${item.is_mock || item.snapshot ? "warn" : "good"}`));
+      tr.append(sourceTd);
+
+      const statusTd = makeEl("td", "", "status-cell");
+      const profiles = item.profiles || [];
+      if (!profiles.length) {
+        statusTd.textContent = "—";
+      } else {
+        for (const p of profiles) {
+          const ok = item.statuses && item.statuses[p] === "passed";
+          statusTd.append(makeEl("span", `${p} ${ok ? "✓" : "✗"}`, `mini-pill ${ok ? "ok" : "fail"}`));
+        }
+      }
+      tr.append(statusTd);
+      const recoTd = document.createElement("td");
+      recoTd.append(makeEl("span", item.selection || "无推荐", `tag ${item.selection ? "good" : "bad"}`));
+      tr.append(recoTd);
+      tr.append(makeEl("td", Number.isFinite(item.text_section_bytes) ? `${formatBytes(item.text_section_bytes)} B` : "—", "num"));
+      const deltaTd = makeEl(
+        "td",
+        formatSignedBytes(item.compare_delta),
+        `num ${item.compare_delta < 0 ? "delta-good" : item.compare_delta > 0 ? "delta-warn" : ""}`.trim(),
+      );
+      tr.append(deltaTd);
+      tr.append(makeEl("td", `${item.attribution_count || 0} 份`, "num"));
+      tr.append(makeEl("td", "查看 →", "num row-open"));
+      tr.addEventListener("click", () => selectExperiment(item.id));
+      tbody.append(tr);
+    }
+    table.append(tbody);
+    wrap.append(table);
+    card.append(wrap);
+    root.append(card);
+  }
+  if (!renderedGroups) {
+    root.append(makeEl("p", "当前暂无可汇总的实验记录。请先点击“打开本地文件夹分析”或“运行”。", "sidebar-empty"));
+  }
+  setStatus(`批次总览 · ${state.catalog.count} 个实验`);
 }
 
 // 渲染左侧实验列表；搜索和分组筛选同时生效，选中项自动滚动到可见区域。
@@ -350,7 +529,8 @@ function renderCatalog() {
       meta.className = "exp-meta";
       for (const profile of item.profiles) {
         const chip = document.createElement("span");
-        chip.className = "badge profile";
+        const passed = item.statuses && item.statuses[profile] === "passed";
+        chip.className = `badge profile${item.selection === profile ? " win" : ""}${!passed ? " fail" : ""}`;
         chip.textContent = profile;
         meta.append(chip);
       }
@@ -358,6 +538,11 @@ function renderCatalog() {
         const reco = document.createElement("span");
         reco.className = "exp-reco";
         reco.textContent = `→ ${item.selection}`;
+        meta.append(reco);
+      } else {
+        const reco = document.createElement("span");
+        reco.className = "exp-reco none";
+        reco.textContent = "无推荐";
         meta.append(reco);
       }
       card.append(row, meta);
@@ -373,7 +558,9 @@ function renderCatalog() {
     none.textContent = "没有匹配的实验";
     els.groups.append(none);
   }
-  els.count.textContent = `${state.catalog.count} 个实验`;
+  els.count.textContent = (query || state.filterGroup !== "all")
+    ? `显示 ${visible} / ${state.catalog.count} 个实验`
+    : `${state.catalog.count} 个实验`;
 }
 
 function setActive(id) {
@@ -395,6 +582,8 @@ async function selectExperiment(id, force = false) {
   els.chips.replaceChildren();
   clearError();
   els.empty.hidden = true;
+  els.overviewPanel.hidden = true;
+  els.overviewBtn.classList.remove("active");
   els.frame.hidden = true;
   els.loading.hidden = false;
   setBusy(true);
@@ -427,9 +616,13 @@ async function refreshCatalog() {
   try {
     state.catalog = await api().refresh();
     renderCatalog();
+    els.overviewBtn.disabled = !state.catalog.experiments.length;
+    els.emptyOverview.hidden = !state.catalog.experiments.length;
     const selected = state.selected && state.catalog.experiments.find((item) => item.id === state.selected);
     if (selected) {
       await selectExperiment(selected.id);
+    } else if (!els.overviewPanel.hidden) {
+      showOverview();
     } else if (state.selected) {
       state.selected = null;
       els.title.textContent = "请选择有效实验";
@@ -452,6 +645,8 @@ async function boot() {
   try {
     state.catalog = await api().catalog();
     renderCatalog();
+    els.overviewBtn.disabled = !state.catalog.experiments.length;
+    els.emptyOverview.hidden = !state.catalog.experiments.length;
     setStatus(`已连接本地工作台 · ${state.catalog.count} 个实验`);
     setBusy(false);
     await loadBenchmarks();
@@ -459,7 +654,14 @@ async function boot() {
     if (state.catalog.portable) {
       setStatus(`历史快照模式 · ${state.catalog.count} 个结果`);
     }
-    if (!env.run_ready) {
+    if (env.run_ready) {
+      els.envDot.classList.remove("offline");
+      els.envLabel.textContent = `${env.backend === "wsl" ? `WSL2（${env.distro}）` : "Linux"} 执行就绪`;
+      els.envSub.textContent = "浏览只读 · 可运行登记样例";
+    } else {
+      els.envDot.classList.add("offline");
+      els.envLabel.textContent = "仅浏览模式";
+      els.envSub.textContent = env.message || `需要 WSL2 ${env.distro} 和工具链`;
       els.runOpen.disabled = true;
       els.runOpen.title = env.message || `需要 WSL2 ${env.distro} 和 RISC-V 工具链`;
       setStatus(env.message || "浏览模式 · 执行环境不可用");
@@ -534,13 +736,17 @@ function bind() {
     });
   }
   els.refresh.addEventListener("click", refreshCatalog);
+  els.overviewBtn.addEventListener("click", showOverview);
+  els.emptyOverview.addEventListener("click", showOverview);
   els.openFolder.addEventListener("click", openLocalFolder);
   els.emptyOpenFolder.addEventListener("click", openLocalFolder);
   els.help.addEventListener("click", openHelp);
   els.helpClose.addEventListener("click", closeHelp);
   els.helpOk.addEventListener("click", closeHelp);
+  els.helpModal.addEventListener("click", (event) => { if (event.target === els.helpModal) closeHelp(); });
   els.runOpen.addEventListener("click", openRunModal);
   els.runClose.addEventListener("click", closeRunModal);
+  els.runModal.addEventListener("click", (event) => { if (event.target === els.runModal) closeRunModal(); });
   els.runStart.addEventListener("click", startRun);
   els.runCancel.addEventListener("click", cancelRun);
   els.regenerate.addEventListener("click", () => state.selected && selectExperiment(state.selected, true));

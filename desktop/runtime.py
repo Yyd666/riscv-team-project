@@ -51,6 +51,17 @@ def environment(root: Path) -> dict:
         checked = json.loads(text)
         if not isinstance(checked, dict):
             raise ValueError('环境检查未返回对象')
+        suggested = checked.get('suggested_python')
+        if (sys.platform == 'win32' and not os.environ.get('OPTIPILOT_WSL_PYTHON')
+                and checked.get('run_ready') is not True
+                and isinstance(suggested, str) and suggested.startswith('/') and '\x00' not in suggested):
+            alt_prefix = [wsl, '-d', distro, '--cd', linux_path(root), '--exec', suggested]
+            alt_proc = subprocess.run([*alt_prefix, '-B', '-m', 'desktop.worker', '--probe'],
+                cwd=root, stdin=subprocess.DEVNULL, capture_output=True, timeout=8,
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), check=False)
+            alt_checked = json.loads(alt_proc.stdout.decode('utf-8', errors='replace'))
+            if isinstance(alt_checked, dict) and alt_proc.returncode == 0 and alt_checked.get('run_ready') is True:
+                prefix, process, checked = alt_prefix, alt_proc, alt_checked
         result.update(run_ready=process.returncode == 0 and checked.get('run_ready') is True,
                       message=str(checked.get('message', '环境检查失败'))[:2000],
                       missing=checked.get('missing', []))

@@ -23,20 +23,19 @@
     </div>
 
     <div class="sidebar-intro">
-      <span class="eyebrow">本地工作台</span>
-      <p>编译校验、代码体积、R001/R002 归因与三档推荐。</p>
+      <p>RV64GC 编译校验、代码体积对比与 R001 / R002 归因。</p>
     </div>
 
     <label class="search" for="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="search" type="search" placeholder="搜索程序或分组…" autocomplete="off" spellcheck="false">
+      <input id="search" type="search" placeholder="搜索程序名或分组…" autocomplete="off" spellcheck="false">
       <kbd>/</kbd>
     </label>
 
     <div id="filters" class="filters" role="group" aria-label="按分组筛选">
       <button class="filter active" type="button" data-group="all">全部</button>
       <button class="filter" type="button" data-group="m2">M2</button>
-      <button class="filter" type="button" data-group="eval-02">EVAL-02</button>
+      <button class="filter" type="button" data-group="eval-02">外部来源</button>
       <button class="filter" type="button" data-group="desktop">运行结果</button>
       <button class="filter" type="button" data-group="local">本地</button>
     </div>
@@ -49,10 +48,10 @@
     <div id="groups" class="groups" aria-live="polite"></div>
 
     <div class="sidebar-footer">
-      <div class="local-dot"></div>
+      <div id="env-dot" class="local-dot"></div>
       <div>
-        <strong>本地只读模式</strong>
-        <span>浏览结果只读 · 运行另建实验</span>
+        <strong id="env-label">本地工作台</strong>
+        <span id="env-sub">正在检查执行环境…</span>
       </div>
     </div>
   </aside>
@@ -63,15 +62,27 @@
         <span>项目</span><span class="sep">/</span><span class="crumb-strong">代码体积分析</span>
       </div>
       <div class="top-actions">
+        <button id="overview-btn" class="button ghost" type="button" disabled title="按来源分组查看当前批次总览">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          批次总览
+        </button>
+        <span class="action-sep" aria-hidden="true"></span>
         <button id="open-project" class="button ghost" type="button" title="打开项目目录">项目</button>
-        <button id="reveal" class="button ghost" type="button" disabled title="打开报告目录">报告</button>
-        <button id="open-browser" class="button ghost" type="button" disabled title="在浏览器打开当前报告">浏览器</button>
-        <button id="run-open" class="button primary" type="button" title="运行真实实验">运行</button>
-        <button id="help" class="icon-button help-button" type="button" title="这个工具做什么">?</button>
-        <button id="regenerate" class="button ghost" type="button" disabled>
+        <button id="reveal" class="button ghost" type="button" disabled title="打开报告所在目录">目录</button>
+        <button id="open-browser" class="button ghost" type="button" disabled title="在浏览器打开含完整原始ELF证据的报告">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
+          浏览器
+        </button>
+        <button id="regenerate" class="button ghost" type="button" disabled title="重新校验并生成当前报告">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"/></svg>
           重生成
         </button>
+        <span class="action-sep" aria-hidden="true"></span>
+        <button id="run-open" class="button primary" type="button" title="调用真实 RISC-V GCC + QEMU 运行实验">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          运行实验
+        </button>
+        <button id="help" class="icon-button help-button" type="button" title="了解核心流程与评估口径" aria-label="使用说明">?</button>
       </div>
     </header>
 
@@ -95,9 +106,13 @@
             <span class="eyebrow">未选择报告</span>
             <h2>从左侧打开一个结果</h2>
             <p>每个页面都绑定该实验的 ELF、归因 sidecar 与比对证据。<br>也可以选择本地实验文件夹进行分析。</p>
-            <button id="empty-open-folder" class="button primary" type="button">打开本地文件夹</button>
+            <div class="empty-actions">
+              <button id="empty-open-folder" class="button primary" type="button">打开本地文件夹</button>
+              <button id="empty-overview" class="button ghost" type="button" hidden>查看批次总览</button>
+            </div>
           </div>
         </div>
+        <div id="overview-panel" class="overview-panel" hidden></div>
         <iframe id="report-frame" title="实验结果报告" hidden sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"></iframe>
         <div id="loading" class="loading" hidden>
           <div class="loader"></div>

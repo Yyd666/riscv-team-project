@@ -10,6 +10,8 @@ function setup(status) {
   const makeNode = () => ({
     textContent: '', hidden: false, disabled: false, children: [],
     classList: { toggle() {}, add() {}, remove() {} },
+    addEventListener() {},
+    querySelectorAll() { return []; },
     replaceChildren(...children) { this.children = children; },
     append(...children) { this.children.push(...children); },
   });
@@ -76,4 +78,57 @@ test('all-failed metadata has no recommendation or fabricated zero-sized result'
   assert.ok(labels.includes('配置 0/3'));
   assert.ok(labels.includes('合成数据'));
   assert.ok(labels.every(s => !s.includes('推荐') && !s.includes('.text')));
+});
+
+test('batch overview isolates groups and excludes null selection from deltas', () => {
+  const { context, nodes } = setup({});
+  vm.runInContext(`
+    state.catalog = {
+      count: 3,
+      groups: [
+        { key: 'm2', label: 'M2 原 12 程序' },
+        { key: 'eval-02', label: 'EVAL-02 外部来源' },
+      ],
+      experiments: [
+        { id: 'dot_i32', group: 'm2', group_label: 'M2 原 12 程序', profiles: ['O0','O2','Os'],
+          statuses: {O0:'passed',O2:'passed',Os:'passed'}, selection: 'Os',
+          text_section_bytes: 329746, compare_delta: -60, cases_passed: 9, cases_total: 9,
+          configurations_passed: 3, configurations_total: 3, attribution_count: 2 },
+        { id: 'failed_prog', group: 'm2', group_label: 'M2 原 12 程序', profiles: ['O0','O2','Os'],
+          statuses: {O0:'compile_error',O2:'compile_error',Os:'compile_error'}, selection: null,
+          text_section_bytes: null, compare_delta: null, cases_passed: 0, cases_total: 9,
+          configurations_passed: 0, configurations_total: 3, attribution_count: 0 },
+        { id: 'crc32', group: 'eval-02', group_label: 'EVAL-02 外部来源', profiles: ['O0','O2','Os'],
+          statuses: {O0:'passed',O2:'passed',Os:'passed'}, selection: 'Os',
+          text_section_bytes: 337605, compare_delta: -12, cases_passed: 9, cases_total: 9,
+          configurations_passed: 3, configurations_total: 3, attribution_count: 2 },
+      ],
+    };
+    showOverview();
+  `, context);
+  const panel = nodes.get('overview-panel');
+  assert.equal(panel.hidden, false);
+  assert.equal(nodes.get('report-frame').hidden, true);
+  assert.equal(panel.children.length, 3); // 1 banner + 2 isolated group sections
+  const summaryM2 = vm.runInContext("summarizeGroup(state.catalog.experiments.filter(e => e.group === 'm2'))", context);
+  assert.equal(summaryM2.recos.Os, 1);
+  assert.equal(summaryM2.recos.none, 1);
+  assert.equal(summaryM2.deltasCount, 1);
+  assert.equal(summaryM2.avgDelta, -60);
+});
+
+test('header status summary localizes profile states into Chinese', () => {
+  const { context, nodes } = setup({});
+  vm.runInContext(`
+    updateHeader({
+      id: 'dot_i32', display: 'dot i32', group_label: 'M2 原 12 程序',
+      statuses: { O0: 'passed', O2: 'passed', Os: 'compile_error' },
+      cases_total: 9, cases_passed: 6, cases_executed: 6,
+      configurations_total: 3, configurations_passed: 2,
+      attribution_count: 2, is_mock: false, snapshot: false,
+    });
+  `, context);
+  assert.match(nodes.get('report-subtitle').textContent, /O0 通过 · O2 通过 · Os 编译失败/);
+  const labels = nodes.get('report-chips').children.map(n => n.textContent);
+  assert.ok(labels.includes('2 份归因解释'));
 });

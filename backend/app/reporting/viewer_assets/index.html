@@ -9,7 +9,7 @@
 </head>
 <body>
 <aside class="sidebar">
-  <a class="brand" href="#overview"><span class="brand-mark">O</span><span>OptiPilot<small>RISC-V ANALYSIS</small></span></a>
+  <a class="brand" href="#overview"><span class="brand-mark">O</span><span>OptiPilot<small>RISC-V 体积分析</small></span></a>
   <div class="nav-label">实验工作台</div>
   <nav aria-label="页面导航"><a href="#overview">01　实验概览</a><a href="#profiles">02　候选配置</a><a href="#attribution">03　体积变化解释</a><a href="#evidence">04　证据与边界</a></nav>
   <div class="sidebar-bottom"><span class="dot"></span> 本地结果查看器<small>RV64GC · LP64D<br>O0 / O2 / Os</small></div>
@@ -17,27 +17,27 @@
 <main>
   <header class="topbar"><span>分析工作台 <span class="muted">/ 已保存实验</span></span><button id="print" class="button">打印 / 保存 PDF</button></header>
   <section id="overview">
-    <div class="eyebrow">EXPERIMENT INSIGHTS</div>
+    <div class="eyebrow">实验详情概览</div>
     <div class="title-row"><div><h1>看清每一个字节的变化</h1><p class="subtitle">正确性校验、有限配置推荐与可追溯的静态体积分析</p></div><span id="provenance" class="badge"></span></div>
     <div id="notice" class="notice" role="status"></div>
     <div class="experiment-line"><strong id="benchmark"></strong><code id="experiment-id"></code><span id="created" class="muted"></span></div>
     <div id="summary" class="summary-grid"></div>
   </section>
   <section id="profiles">
-    <div class="section-heading"><div><div class="eyebrow">01 / COMPARE</div><h2>三档候选，同一把尺子</h2></div><span class="muted">按完整 .text 静态节大小比较</span></div>
+    <div class="section-heading"><div><div class="eyebrow">01 · 体积对比</div><h2>三档候选，同一把尺子</h2></div><span class="muted">按完整 .text 静态节大小比较</span></div>
     <div class="compare-grid"><article class="panel"><div class="panel-heading"><h3>代码体积</h3><span class="unit">字节 · 从零起算</span></div><div id="size-chart"></div><p class="caption">静态链接的 .text 包含启动代码和静态库。图中不展示运行速度。</p></article>
-    <article class="panel"><div class="panel-heading"><h3>配置与校验状态</h3></div><div class="table-wrap"><table><thead><tr><th>配置</th><th>状态</th><th>.text</th><th>kernel</th></tr></thead><tbody id="profile-rows"></tbody></table></div><p id="selection-note" class="caption"></p></article></div>
+    <article class="panel"><div class="panel-heading"><h3>配置与校验状态</h3></div><div class="table-wrap"><table><thead><tr><th>配置</th><th>状态</th><th>.text</th><th>目标函数</th></tr></thead><tbody id="profile-rows"></tbody></table></div><p id="selection-note" class="caption"></p></article></div>
     <article class="panel details-panel"><div class="panel-heading"><h3>用例与编译诊断</h3><div id="profile-tabs" class="tabs" role="group" aria-label="选择配置"></div></div><div id="run-details"></div></article>
   </section>
   <section id="attribution">
-    <div class="section-heading"><div><div class="eyebrow">02 / EXPLAIN</div><h2>整体变小，函数也变小了吗？</h2></div><label class="select-label">比较配置 <select id="pair-select" aria-label="选择归因比较"></select></label></div>
+    <div class="section-heading"><div><div class="eyebrow">02 · 归因解释</div><h2>整体变小，函数也变小了吗？</h2></div><label class="select-label">比较配置 <select id="pair-select" aria-label="选择归因比较"></select></label></div>
     <div id="pair-status" class="notice"></div>
-    <div class="compare-grid"><article class="panel"><div class="panel-heading"><h3>R001 · 指令组成</h3><span class="unit">kernel 区间</span></div><div id="encoding-chart"></div><div class="legend"><span><i class="swatch compressed"></i>16位指令字节</span><span><i class="swatch normal"></i>32位指令字节</span><span><i class="swatch unknown"></i>未分类字节</span></div><div id="r001-equation" class="equation"></div></article>
+    <div class="compare-grid"><article class="panel"><div class="panel-heading"><h3>R001 · 指令组成</h3><span class="unit">目标函数区间</span></div><div id="encoding-chart"></div><div class="legend"><span><i class="swatch compressed"></i>16位指令字节</span><span><i class="swatch normal"></i>32位指令字节</span><span><i class="swatch unknown"></i>未分类字节</span></div><div id="r001-equation" class="equation"></div></article>
     <article class="panel"><div class="panel-heading"><h3>R002 · 函数内外分解</h3><span class="unit">候选 − O2 · 字节</span></div><div id="decomposition"></div><div id="r002-equation" class="equation"></div></article></div>
     <div id="rule-details" class="rule-grid"></div>
   </section>
   <section id="evidence">
-    <div class="section-heading"><div><div class="eyebrow">03 / TRACE</div><h2>从结论回到原始证据</h2></div><span id="evidence-count" class="muted"></span></div>
+    <div class="section-heading"><div><div class="eyebrow">03 · 证据溯源</div><h2>从结论回到原始证据</h2></div><span id="evidence-count" class="muted"></span></div>
     <article class="panel"><p class="caption">下列路径相对于原实验目录。HTML保存生成时的校验结果与文本快照，移动后不会持续重验外部文件。</p><div id="evidence-list"></div></article>
     <div class="compare-grid"><article class="panel"><h3>实验环境与版本</h3><dl id="environment" class="metadata"></dl></article><article class="panel"><h3>结论边界</h3><ul class="limits"><li>正确性只覆盖登记输入，不能证明任意输入均正确。</li><li>推荐仅比较 GCC 的 O0 / O2 / Os，不是自研编译优化算法。</li><li>静态指令数不等于动态执行次数；QEMU宿主耗时仅用于诊断。</li><li>R001/R002是字节核算，不证明编译pass的因果作用。</li><li>本界面不重新编译、不执行QEMU，不替代独立GNU复核或比赛验收。</li></ul></article></div>
     <details class="panel"><summary>查看输入记录与生成范围</summary><dl id="record-info" class="metadata"></dl><pre id="raw-result"></pre></details>

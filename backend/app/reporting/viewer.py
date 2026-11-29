@@ -109,7 +109,7 @@ def build_view_data(source: Path, attribution_paths: list[Path] | None = None) -
         'result_filename': source.name,
         'record_validation': 'schema_outputs_and_selection',
         'attributions': pairs,
-        'scope': 'Saved-record validation and, where supplied, existing attribution evidence recheck. No new compilation, QEMU execution or independent GNU review was performed by this viewer.',
+        'scope': '已校验保存记录；如附带归因证据，则同步重验原始文件哈希。本界面不执行新编译、QEMU 运行或独立 GNU 复核。',
     }
 
 

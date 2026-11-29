@@ -32,14 +32,40 @@ from desktop.runtime import Runs, environment as check_environment
 
 # 让内嵌报告从属于桌面外壳；报告有严格 CSP，因此把这段固定样式计入哈希白名单。
 EMBED_CSS = """
-.sidebar{display:none!important}
-main{margin-left:0!important;max-width:none!important;padding:0 28px 28px!important}
-.topbar{display:none!important}
-#overview > .eyebrow, #overview .title-row, .eyebrow{display:none!important}
+:root{--blue:#0f766e;--teal:#0ea5a4;--bg:#f8fafc;--line:#e2e8f0}
+html{scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
+body{background:#f8fafc!important}
+.sidebar,.topbar,#overview > .eyebrow,#overview .title-row,#overview .experiment-line,#evidence,footer{display:none!important}
+main{margin-left:0!important;max-width:none!important;padding:14px 24px 28px!important}
 #overview{margin-top:0!important}
-#overview .experiment-line, #evidence, footer{display:none!important}
+#overview .notice{margin:2px 0 14px!important;border-radius:10px!important;background:#f0fdfa!important;border-color:#99f6e4!important;color:#115e59!important}
 section{margin-top:20px!important}
+.section-heading{margin:22px 0 12px!important}
+.panel,.stat,.rule{border-radius:12px!important;border-color:#e2e8f0!important;box-shadow:0 1px 2px rgba(15,23,42,.03)!important}
+.stat:first-child{border-top:3px solid #0ea5a4!important}
+.stat:first-child strong,.tab[aria-pressed=true]{color:#0f766e!important}
+.tab[aria-pressed=true]{background:#ecfdf5!important;border-color:#99f6e4!important}
+tr.selected{background:#f0fdfa!important}
+.bar-fill.selected{background:#0f766e!important}
+@media(max-width:960px){
+  .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .compare-grid,.rule-grid{grid-template-columns:1fr!important}
+}
 """
+
+
+def _window_geometry(screen_w: int, screen_h: int, scale: float = 1.0) -> tuple[int, int, int, int, int, int]:
+    """Compute logical window size/position for WinForms AutoScaleMode.Dpi so it fits on screen."""
+    factor = max(1.0, float(scale))
+    logical_w = max(800, int(round(int(screen_w) / factor)))
+    logical_h = max(600, int(round(int(screen_h) / factor)))
+    width = min(1380, max(800, logical_w - 80))
+    height = min(880, max(580, logical_h - 80))
+    min_w = min(920, width)
+    min_h = min(620, height)
+    x = max(20, (logical_w - width) // 2)
+    y = max(20, (logical_h - height) // 2)
+    return width, height, x, y, min_w, min_h
 
 
 def _embed_html(html: str) -> str:
@@ -62,7 +88,7 @@ GROUPS = (
     },
     {
         "key": "eval-02",
-        "label": "EVAL-02 外部来源",
+        "label": "外部开源程序",
         "batch": ROOT / "artifacts/project-delivery/eval-02-evidence/evaluation-96add3de45344eb98bcec357f0aa5bbb",
         "ui": ROOT / "artifacts/ui-view/eval-02",
     },
@@ -141,12 +167,21 @@ class Api:
                 valid.append(candidate)
         if not valid:
             return {"ok": False, "error": "该文件夹没有可分析的 result.json 实验记录。请选择实验目录，或先用“运行”生成实验。"}
-        result_path = max(valid, key=lambda item: item.stat().st_mtime)
-        result = self._add_experiment(result_path, display_folder=path.name)
-        result['found'] = len(valid)
-        return result
+        ordered = sorted(valid, key=lambda item: item.stat().st_mtime, reverse=True)[:30]
+        added_items = []
+        for candidate in reversed(ordered):
+            entry = self._add_experiment(candidate, display_folder=path.name, refresh=False)
+            if entry.get("ok"):
+                added_items.append(entry)
+        if not added_items:
+            return self._add_experiment(ordered[0], display_folder=path.name)
+        self.refresh()
+        primary = dict(added_items[-1])
+        primary['found'] = len(valid)
+        primary['added'] = len(added_items)
+        return primary
 
-    def _add_experiment(self, result_path: Path, display_folder=None) -> dict:
+    def _add_experiment(self, result_path: Path, display_folder=None, *, refresh: bool = True) -> dict:
         try:
             result_path = result_path.expanduser().resolve(strict=True)
             data = _read_result(result_path)
@@ -157,7 +192,8 @@ class Api:
             return {'ok': False, 'error': f'实验记录读取失败：{error}'}
         self._local_items = [entry for entry in self._local_items if entry['id'] != item['id']]
         self._local_items.append(item)
-        self.refresh()
+        if refresh:
+            self.refresh()
         return {'ok': True, 'item': item}
 
     def environment(self) -> dict:
@@ -170,7 +206,8 @@ class Api:
             _, manifest, _, _ = _load_assets(ROOT)
         except (OSError, ValueError, ExecutionError):
             return []
-        return [{"id": row["id"], "family": "CLI冒烟样例", "split": "smoke"}
+        return [{"id": row["id"], "name": row.get("name", ""), "description": row.get("description", ""),
+                 "family": "登记可执行样例", "split": "smoke"}
                 for row in manifest['benchmarks']]
 
     def start_run(self, benchmark: str, profiles: list[str]) -> dict:
@@ -327,12 +364,33 @@ class Api:
             if item.get('portable'):
                 current['source_ui_path'] = item.get('source_ui_path') or item['ui_path']
             item.update(current)
+            self._prune_cache(keep=30, keep_path=output)
             return {'ok': True, 'generated': True, 'id': item['id'], 'path': str(output),
                     'html': _embed_html(html), 'bytes': len(html.encode('utf-8')), 'item': dict(current)}
         except (OSError, ValueError, KeyError, TypeError) as error:
             if output:
                 output.unlink(missing_ok=True)
             return {'ok': False, 'error': f'{type(error).__name__}: {error}', 'id': item['id']}
+
+    @staticmethod
+    def _prune_cache(keep: int = 30, keep_path: Path | None = None) -> None:
+        try:
+            pages = sorted(CACHE.glob('*.html'), key=lambda p: p.stat().st_mtime, reverse=True)
+        except OSError:
+            return
+        protected = keep_path.resolve() if keep_path is not None else None
+        retained = 0
+        for page in pages:
+            try:
+                if protected is not None and page.resolve() == protected:
+                    retained += 1
+                    continue
+                if retained < keep:
+                    retained += 1
+                    continue
+                page.unlink(missing_ok=True)
+            except OSError:
+                continue
 
     def report(self, experiment_id: str, force: bool = False) -> dict:
         item = self._find(experiment_id)
@@ -421,11 +479,16 @@ def main() -> int:
         print(f"pywebview is required: {error}", file=sys.stderr)
         print("Run Start-Desktop.cmd to install or repair desktop dependencies.", file=sys.stderr)
         return 2
+    dpi = 96
     if sys.platform == "win32":
         try:
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except Exception:
             pass
+        try:
+            dpi = ctypes.windll.user32.GetDpiForSystem() or 96
+        except Exception:
+            dpi = 96
     if not UI.is_file():
         print(f"desktop UI file is missing: {UI}", file=sys.stderr)
         return 2
@@ -436,10 +499,8 @@ def main() -> int:
             screen_h = ctypes.windll.user32.GetSystemMetrics(1)
         except Exception:
             pass
-    width = min(1280, max(1000, screen_w - 200))
-    height = min(840, max(700, screen_h - 160))
-    x = max(20, (screen_w - width) // 2)
-    y = max(20, (screen_h - height) // 2)
+    scale = max(1.0, dpi / 96.0)
+    width, height, x, y, min_w, min_h = _window_geometry(screen_w, screen_h, scale)
     api = Api()
     if args.experiment is not None:
         added = api._add_experiment(args.experiment)
@@ -455,7 +516,7 @@ def main() -> int:
         height=height,
         x=x,
         y=y,
-        min_size=(1080, 700),
+        min_size=(min_w, min_h),
         background_color="#0f172a",
     )
     window.events.closing += api.shutdown
