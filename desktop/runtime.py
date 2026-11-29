@@ -36,7 +36,7 @@ def environment(root: Path) -> dict:
         if not wsl:
             return dict(result, message='找不到wsl.exe；可以浏览报告，运行需要WSL2')
         result['wsl'] = True
-        python = os.environ.get('OPTIPILOT_WSL_PYTHON', 'python3')
+        python = os.environ.get('OPTIPILOT_WSL_PYTHON') or 'python3'
         try:
             prefix = [wsl, '-d', distro, '--cd', linux_path(root), '--exec', python]
         except ValueError as error:
@@ -47,28 +47,44 @@ def environment(root: Path) -> dict:
         return dict(result, message='真实执行仅支持Linux/WSL2；当前为浏览模式')
     timeout = WINDOWS_PROBE_TIMEOUT_S if sys.platform == 'win32' else LINUX_PROBE_TIMEOUT_S
     result['probe_timeout_s'] = timeout
-    try:
-        process = subprocess.run([*prefix, '-B', '-m', 'desktop.worker', '--probe'],
-            cwd=root, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout,
+    deadline = time.monotonic() + timeout
+
+    def probe(command):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(command, timeout)
+        process = subprocess.run([*command, '-B', '-m', 'desktop.worker', '--probe'],
+            cwd=root, stdin=subprocess.DEVNULL, capture_output=True, timeout=remaining,
             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), check=False)
-        text = process.stdout.decode('utf-8', errors='replace')
-        checked = json.loads(text)
+        if time.monotonic() >= deadline:
+            raise subprocess.TimeoutExpired(command, timeout)
+        checked = json.loads(process.stdout.decode('utf-8', errors='replace'))
         if not isinstance(checked, dict):
             raise ValueError('环境检查未返回对象')
-        suggested = checked.get('suggested_python')
+        return process, checked
+
+    try:
+        process, checked = probe(prefix)
         if (sys.platform == 'win32' and not os.environ.get('OPTIPILOT_WSL_PYTHON')
-                and checked.get('run_ready') is not True
-                and isinstance(suggested, str) and suggested.startswith('/') and '\x00' not in suggested):
-            alt_prefix = [wsl, '-d', distro, '--cd', linux_path(root), '--exec', suggested]
-            alt_proc = subprocess.run([*alt_prefix, '-B', '-m', 'desktop.worker', '--probe'],
-                cwd=root, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout,
-                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), check=False)
-            alt_checked = json.loads(alt_proc.stdout.decode('utf-8', errors='replace'))
-            if isinstance(alt_checked, dict) and alt_proc.returncode == 0 and alt_checked.get('run_ready') is True:
-                prefix, process, checked = alt_prefix, alt_proc, alt_checked
+                and not (process.returncode == 0 and checked.get('run_ready') is True)):
+            candidates = checked.get('suggested_pythons', [checked.get('suggested_python')])
+            seen = {prefix[-1]}
+            for candidate in candidates[:4] if isinstance(candidates, list) else []:
+                if (not isinstance(candidate, str) or not candidate.startswith('/')
+                        or '\x00' in candidate or candidate in seen):
+                    continue
+                seen.add(candidate)
+                alt_prefix = [wsl, '-d', distro, '--cd', linux_path(root), '--exec', candidate]
+                try:
+                    alt_proc, alt_checked = probe(alt_prefix)
+                except (OSError, ValueError):
+                    continue
+                if alt_proc.returncode == 0 and alt_checked.get('run_ready') is True:
+                    prefix, process, checked = alt_prefix, alt_proc, alt_checked
+                    break
         result.update(run_ready=process.returncode == 0 and checked.get('run_ready') is True,
                       message=str(checked.get('message', '环境检查失败'))[:2000],
-                      missing=checked.get('missing', []))
+                      missing=checked.get('missing', []), python=checked.get('python', prefix[-1]))
     except subprocess.TimeoutExpired:
         result.update(error_code='ENVIRONMENT_TIMEOUT',
             message=f'环境检查超时（{timeout}秒）；首次启动可能较慢，请点击“重试环境”。已保存的报告仍可查看。')

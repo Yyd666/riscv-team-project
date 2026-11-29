@@ -16,8 +16,9 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _discover_python() -> str | None:
+def _discover_pythons() -> list[str]:
     current = os.path.abspath(sys.executable)
+    candidates = []
     for candidate in (
         Path.home() / '.venvs/optipilot-check/bin/python',
         Path.home() / 'optipilot-wsl/bin/python',
@@ -27,10 +28,10 @@ def _discover_python() -> str | None:
         try:
             # Keep symlink path unresolved: venv pythons symlink to system python3.
             if candidate.is_file() and os.path.abspath(candidate) != current:
-                return str(candidate)
+                candidates.append(str(candidate))
         except OSError:
             continue
-    return None
+    return list(dict.fromkeys(candidates))
 
 
 def probe() -> dict:
@@ -57,9 +58,9 @@ def probe() -> dict:
     payload = {'run_ready': not missing, 'missing': missing, 'python': sys.executable,
                'message': '真实执行环境可用' if not missing else '缺少：' + '、'.join(missing)}
     if any(dep in missing for dep in ('jsonschema', 'rfc3339_validator')):
-        suggested = _discover_python()
-        if suggested:
-            payload['suggested_python'] = suggested
+        candidates = _discover_pythons()
+        if candidates:
+            payload['suggested_pythons'] = candidates
     return payload
 
 

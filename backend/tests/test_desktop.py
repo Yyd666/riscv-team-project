@@ -15,7 +15,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
 
-from desktop import app, bootstrap, runtime
+from desktop import app, bootstrap, runtime, worker
 from backend.app.reporting.viewer import build_view_data, render_view, write_view
 from backend.tests.test_reporting import document
 from backend.tests import test_viewer
@@ -218,7 +218,9 @@ class DesktopTests(unittest.TestCase):
             recovered = runtime.environment(ROOT)
             self.assertTrue(recovered['run_ready'])
             self.assertIn('_prefix', recovered)
-            self.assertEqual([call.kwargs['timeout'] for call in run.call_args_list], [30, 30])
+            for call in run.call_args_list:
+                self.assertGreater(call.kwargs['timeout'], 29)
+                self.assertLessEqual(call.kwargs['timeout'], 30)
 
     def test_window_backend_handles_positioning_and_windows_starts_maximized(self):
         native = MagicMock()
@@ -398,6 +400,127 @@ with patch('optipilot.cli.main', cli):
         css = (ROOT / 'desktop/ui/style.css').read_text(encoding='utf-8')
         self.assertNotIn('min-width: 900px', css)
         self.assertIn('flex-wrap: wrap', css)
+
+    def test_local_import_retains_versions_through_refresh_and_report(self):
+        expected = ('0.1.1', 'external-0.1.1')
+        for idx, version in enumerate(expected):
+            folder = self.root / f'local-{idx}'
+            folder.mkdir()
+            payload = document()
+            payload.update(is_mock=True, corpus_version=version, experiment_id=f'controlled-{idx}')
+            (folder / 'result.json').write_text(json.dumps(payload), encoding='utf-8')
+            added = self.api.analyze_folder(str(folder))
+            self.assertTrue(added['ok'], added)
+            report = self.api.report(added['item']['id'])
+            self.assertTrue(report['ok'], report)
+            self.assertEqual(report['item']['corpus_version'], version)
+            self.assertEqual(report['item']['baseline_config_sha256'], payload['baseline_config_sha256'])
+        rows = self.api.refresh()['experiments']
+        self.assertEqual({row['corpus_version'] for row in rows}, set(expected))
+        self.assertTrue(all(row['is_mock'] for row in rows))
+
+    def test_worker_lists_all_existing_python_candidates_without_resolving_venv_symlinks(self):
+        with patch.object(worker.Path, 'home', return_value=self.root), \
+                patch.object(worker, 'ROOT', self.root), \
+                patch.object(worker.sys, 'executable', str(self.root / 'system-python')):
+            candidates = [self.root / suffix for suffix in (
+                '.venvs/optipilot-check/bin/python', 'optipilot-wsl/bin/python',
+                '.venv-execution/bin/python', '.venv-foundation/bin/python')]
+            for candidate in candidates:
+                candidate.parent.mkdir(parents=True)
+                candidate.touch()
+            self.assertEqual(worker._discover_pythons(), list(map(str, candidates)))
+            with patch.object(worker.sys, 'executable', str(candidates[0])):
+                self.assertEqual(worker._discover_pythons(), list(map(str, candidates[1:])))
+
+    def test_worker_probe_exposes_all_candidates_when_dependencies_are_missing(self):
+        candidates = ['/home/test/first/bin/python', '/home/test/second/bin/python']
+        with patch.object(worker.importlib, 'import_module', side_effect=ImportError), \
+                patch.object(worker.shutil, 'which', return_value=None), \
+                patch.object(worker, '_discover_pythons', return_value=candidates):
+            result = worker.probe()
+        self.assertFalse(result['run_ready'])
+        self.assertEqual(result['suggested_pythons'], candidates)
+
+    def _probe_windows(self, responses, *, explicit='', clock=None):
+        with patch.object(runtime.sys, 'platform', 'win32'), \
+                patch.object(runtime.shutil, 'which', return_value='wsl.exe'), \
+                patch.object(runtime, 'linux_path', return_value='/mnt/c/repository'), \
+                patch.dict(os.environ, {'OPTIPILOT_WSL_PYTHON': explicit}), \
+                patch.object(runtime.time, 'monotonic', side_effect=clock or (lambda: 100)), \
+                patch.object(runtime.subprocess, 'run', side_effect=responses) as run:
+            return runtime.environment(ROOT), run.call_args_list
+
+    @staticmethod
+    def _probe_result(ready=False, candidates=None):
+        payload = {'run_ready': ready, 'message': 'ready' if ready else 'missing dependencies'}
+        if candidates is not None:
+            payload['suggested_pythons'] = candidates
+        return subprocess.CompletedProcess([], 0 if ready else 5, json.dumps(payload).encode(), b'')
+
+    def test_wsl_tries_later_candidate_when_first_exists_but_is_unusable(self):
+        candidates = ['/home/test/broken/bin/python', '/home/test/working/bin/python']
+        for failure in (self._probe_result(), OSError('not executable'),
+                        subprocess.CompletedProcess([], 1, b'not JSON', b'')):
+            with self.subTest(failure=type(failure).__name__):
+                result, calls = self._probe_windows([
+                    self._probe_result(candidates=candidates), failure, self._probe_result(True)])
+                self.assertTrue(result['run_ready'])
+                self.assertEqual([call.args[0][6] for call in calls], ['python3', *candidates])
+                self.assertEqual(result['_prefix'][-1], candidates[1])
+
+    def test_explicit_wsl_python_is_never_replaced_by_auto_discovery(self):
+        result, calls = self._probe_windows([
+            self._probe_result(candidates=['/home/test/other/bin/python'])],
+            explicit='/home/test/chosen/bin/python')
+        self.assertFalse(result['run_ready'])
+        self.assertNotIn('_prefix', result)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0].args[0][6], '/home/test/chosen/bin/python')
+
+    def test_invalid_and_duplicate_candidate_hints_are_not_executed(self):
+        result, calls = self._probe_windows([
+            self._probe_result(candidates=['relative', '/bad\x00python', '/working', '/working']),
+            self._probe_result(True)])
+        self.assertTrue(result['run_ready'])
+        self.assertEqual([call.args[0][6] for call in calls], ['python3', '/working'])
+
+    def test_all_unusable_candidates_leave_running_disabled(self):
+        result, calls = self._probe_windows([
+            self._probe_result(candidates=['/first', '/second']),
+            self._probe_result(), self._probe_result()])
+        self.assertFalse(result['run_ready'])
+        self.assertNotIn('_prefix', result)
+        self.assertEqual(len(calls), 3)
+
+    def test_all_wsl_candidates_share_one_deadline(self):
+        clock = iter([100, 100, 120, 120, 126, 126, 128])
+        candidates = ['/home/test/broken/bin/python', '/home/test/working/bin/python']
+        result, calls = self._probe_windows([
+            self._probe_result(candidates=candidates), self._probe_result(), self._probe_result(True)],
+            clock=lambda: next(clock))
+        self.assertTrue(result['run_ready'])
+        self.assertEqual([call.kwargs['timeout'] for call in calls], [30, 10, 4])
+
+    def test_expired_probe_budget_never_starts_another_candidate(self):
+        clock = iter([100, 100, 129, 130])
+        result, calls = self._probe_windows([
+            self._probe_result(candidates=['/home/test/working/bin/python'])],
+            clock=lambda: next(clock))
+        self.assertFalse(result['run_ready'])
+        self.assertEqual(result['error_code'], 'ENVIRONMENT_TIMEOUT')
+        self.assertNotIn('_prefix', result)
+        self.assertEqual(len(calls), 1)
+
+    def test_candidate_timeout_does_not_reset_the_budget(self):
+        clock = iter([100, 100, 120, 120])
+        result, calls = self._probe_windows([
+            self._probe_result(candidates=['/first', '/second']),
+            subprocess.TimeoutExpired('probe', 10)], clock=lambda: next(clock))
+        self.assertFalse(result['run_ready'])
+        self.assertEqual(result['error_code'], 'ENVIRONMENT_TIMEOUT')
+        self.assertNotIn('_prefix', result)
+        self.assertEqual([call.kwargs['timeout'] for call in calls], [30, 10])
 
 
 if __name__ == '__main__':
