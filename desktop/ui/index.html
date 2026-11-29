@@ -48,6 +48,11 @@
 
     <div id="groups" class="groups" aria-live="polite"></div>
 
+    <div class="environment-panel">
+      <div id="environment-status" role="status" aria-live="polite">运行环境尚未检查</div>
+      <button id="environment-retry" class="button ghost" type="button" disabled>重试环境</button>
+    </div>
+
     <div class="sidebar-footer">
       <div class="local-dot"></div>
       <div>
@@ -66,7 +71,7 @@
         <button id="open-project" class="button ghost" type="button" title="打开项目目录">项目</button>
         <button id="reveal" class="button ghost" type="button" disabled title="打开报告目录">报告</button>
         <button id="open-browser" class="button ghost" type="button" disabled title="在浏览器打开当前报告">浏览器</button>
-        <button id="run-open" class="button primary" type="button" title="运行真实实验">运行</button>
+        <button id="run-open" class="button primary" type="button" disabled title="先检查真实执行环境">运行</button>
         <button id="help" class="icon-button help-button" type="button" title="这个工具做什么">?</button>
         <button id="regenerate" class="button ghost" type="button" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"/></svg>
