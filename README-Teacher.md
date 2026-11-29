@@ -10,6 +10,8 @@ Windows 安装 Python 3.10 或更新版本，勾选 Add Python to PATH；完整�
 
 启动错误会留在控制台，原生窗口的启动日志位于 `artifacts/desktop-launch.log`。可运行 `desktop/run-desktop-console.cmd` 查看完整诊断。
 
+Windows 默认最大化启动，窗口定位和显示缩放由原生框架处理；可以用标题栏还原窗口。当前电脑上的最大化及还原显示已复验，其他屏幕和缩放组合仍需各自检查。
+
 ## 选择实验与快照
 
 - 源码检出不包含 `artifacts/` 和教师包；首次列表为空是正常状态。用“打开本地文件夹分析”选择解压后的实验目录，其中应包含 `result.json` 及相应原始证据。
@@ -24,6 +26,8 @@ Windows 安装 Python 3.10 或更新版本，勾选 Add Python to PATH；完整�
 运行菜单与 `benchmarks/manifest.json` 保持一致，目前仅有 `sum_u32`、`dot_i32`、`threshold_count`。M2 12 程序和 EVAL-02 外部程序的浏览能力不代表它们都可通过普通 CLI 的 run 命令直接执行。
 
 Windows 运行需要 WSL2、目标发行版、Linux Python 依赖及 RISC-V GCC/QEMU/binutils/静态 libc。后台通过参数数组检查并启动，不执行拼接的 shell 命令。任一条件缺失或检查超时都会禁用运行并显示原因；已有结果仍可浏览。
+
+左侧底部单独显示运行环境状态。Windows 环境检查最多等待30秒，Linux检查仍为8秒；这不改变编译、QEMU或实验总预算。检查期间禁用运行，超时会提示重试。环境安装完成或暂时故障恢复后，点击“重试环境”即可重新核验，无需重启应用；“刷新实验列表”也会重验环境。运行中的任务不允许并行环境重试。只有本次检查明确通过才启用运行，启动实际任务时后台仍重新检查工具链。
 
 默认发行版为 `Ubuntu-Dev`，可在启动前设置 `OPTIPILOT_WSL_DISTRO`。Linux Python 默认 `python3`，如依赖安装在虚拟环境中，设置 `OPTIPILOT_WSL_PYTHON` 为该环境的绝对 Linux Python 路径。Windows 的 `.venv-desktop` 不能替代 Linux 环境。例如在已安装系统工具的 WSL 终端内：
 
@@ -54,6 +58,6 @@ python -B desktop/app.py --smoke --experiment contracts/examples/experiment.mock
 python -B scripts/check_desktop_real.py --output artifacts/desktop-real
 ```
 
-该检查覆盖真实三档/九次执行、报告重验及取消，不增加正式评估分母。原生窗口、WebView2、真实 Windows/WSL 组合及最终教师包仍需实际验收；不得仅凭无窗口测试通过就声称这些已全部完成。
+该检查覆盖真实三档/九次执行、报告重验及取消，不增加正式评估分母。2026-11-29 的本机 Windows/WebView2/WSL2 冷启动、三档九次真实运行和环境恢复复验见 [原生联调修复记录](docs/DESKTOP_NATIVE_ACCEPTANCE.md)。该单机记录不替代其他电脑、独立 EXE 或最终教师包验收，不得仅凭无窗口测试通过就声称这些已全部完成。
 
 `new_batch_human_review=not_assessed`、`external_human_review=not_assessed`、`human_identity_verified=false`、`official_upload_verified=false`、`acceptance_ready=false` 保留。正确性仅覆盖登记输入，有限三档推荐不构成自研编译优化算法；QEMU 宿主耗时只作诊断，不宣称目标硬件性能或一般程序的普遍收益。

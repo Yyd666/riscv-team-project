@@ -10,6 +10,8 @@ const state = {
   runBusy: false,
   runJob: null,
   runResult: null,
+  environment: null,
+  environmentChecking: false,
 };
 
 const els = {
@@ -32,7 +34,6 @@ const els = {
   chips: $("report-chips"),
   envDot: $("env-dot"),
   envLabel: $("env-label"),
-  envSub: $("env-sub"),
   regenerate: $("regenerate"),
   openBrowser: $("open-browser"),
   reveal: $("reveal"),
@@ -42,6 +43,8 @@ const els = {
   openFolder: $("open-folder"),
   emptyOpenFolder: $("empty-open-folder"),
   runOpen: $("run-open"),
+  environmentStatus: $("environment-status"),
+  environmentRetry: $("environment-retry"),
   runModal: $("run-modal"),
   runClose: $("run-close"),
   runBenchmark: $("run-benchmark"),
@@ -88,8 +91,49 @@ function setRunBusy(value) {
   els.runStart.disabled = value;
   els.runClose.disabled = value;
   els.runCancel.hidden = !value;
-  if (value) els.runCancel.disabled = false;
+  if (value) els.runCancel.disabled = !state.runJob;
   els.runStatus.classList.toggle("running", value);
+  updateRunAvailability();
+}
+
+function updateRunAvailability() {
+  const ready = state.environment && state.environment.run_ready === true;
+  els.runOpen.disabled = !ready || state.environmentChecking || state.runBusy;
+  els.runOpen.title = ready
+    ? "调用真实 RISC-V GCC + QEMU 运行实验"
+    : (state.environmentChecking ? "正在检测运行环境…" : "请检查或重试运行环境");
+  els.environmentRetry.disabled = !api() || state.environmentChecking || state.runBusy;
+}
+
+async function checkEnvironment() {
+  if (!api() || state.environmentChecking || state.runBusy) return;
+  state.environmentChecking = true;
+  els.envDot.classList.add("offline");
+  els.envLabel.textContent = "正在检测环境…";
+  els.environmentStatus.textContent = "WSL2 首次启动最多等待 30 秒，不影响浏览已有报告";
+  updateRunAvailability();
+  try {
+    const env = await api().environment();
+    if (!env || typeof env !== "object" || typeof env.run_ready !== "boolean") {
+      throw new Error("环境检查未返回有效状态");
+    }
+    state.environment = env;
+    els.envDot.classList.toggle("offline", !env.run_ready);
+    els.envLabel.textContent = env.run_ready
+      ? `${env.backend === "wsl" ? "WSL2" : "Linux"} 已就绪`
+      : "仅浏览模式";
+    els.environmentStatus.textContent = env.run_ready
+      ? `运行环境就绪 · ${env.backend === "wsl" ? `WSL2 ${env.distro}` : "Linux"} · 可运行登记样例`
+      : `${env.message || "执行环境不可用"} 可点击“重试环境”。`;
+  } catch (error) {
+    state.environment = { run_ready: false };
+    els.envDot.classList.add("offline");
+    els.envLabel.textContent = "仅浏览模式";
+    els.environmentStatus.textContent = `环境检查失败：${error.message || String(error)}；请点击“重试环境”。`;
+  } finally {
+    state.environmentChecking = false;
+    updateRunAvailability();
+  }
 }
 
 async function loadBenchmarks() {
@@ -180,6 +224,7 @@ async function startRun() {
       return;
     }
     state.runJob = result.job_id;
+    els.runCancel.disabled = false;
     state.runResult = null;
     els.runStatus.textContent = `运行中 · ${benchmark} · ${profiles.join("/")}`;
     pollRun();
@@ -614,6 +659,7 @@ async function selectExperiment(id, force = false) {
 async function refreshCatalog() {
   if (!api() || state.busy) return;
   try {
+    const environmentCheck = checkEnvironment();
     state.catalog = await api().refresh();
     renderCatalog();
     els.overviewBtn.disabled = !state.catalog.experiments.length;
@@ -634,6 +680,7 @@ async function refreshCatalog() {
     }
     setStatus(`已刷新 · ${state.catalog.count} 个实验`);
     toast(`实验列表已刷新（${state.catalog.count}）`);
+    await environmentCheck;
   } catch (error) {
     toast(`刷新失败：${error.message || error}`, true);
   }
@@ -650,24 +697,13 @@ async function boot() {
     setStatus(`已连接本地工作台 · ${state.catalog.count} 个实验`);
     setBusy(false);
     await loadBenchmarks();
-    const env = await api().environment();
+    const environmentCheck = checkEnvironment();
     if (state.catalog.portable) {
       setStatus(`历史快照模式 · ${state.catalog.count} 个结果`);
     }
-    if (env.run_ready) {
-      els.envDot.classList.remove("offline");
-      els.envLabel.textContent = `${env.backend === "wsl" ? `WSL2（${env.distro}）` : "Linux"} 执行就绪`;
-      els.envSub.textContent = "浏览只读 · 可运行登记样例";
-    } else {
-      els.envDot.classList.add("offline");
-      els.envLabel.textContent = "仅浏览模式";
-      els.envSub.textContent = env.message || `需要 WSL2 ${env.distro} 和工具链`;
-      els.runOpen.disabled = true;
-      els.runOpen.title = env.message || `需要 WSL2 ${env.distro} 和 RISC-V 工具链`;
-      setStatus(env.message || "浏览模式 · 执行环境不可用");
-    }
     const first = state.catalog.experiments.find((item) => item.id === state.catalog.initial_selection) || state.catalog.experiments.find((item) => item.id === "dot_i32") || state.catalog.experiments[0];
-    if (first) selectExperiment(first.id);
+    if (first) await selectExperiment(first.id);
+    await environmentCheck;
   } catch (error) {
     setStatus("本地 API 连接失败");
     showError(error && error.message ? error.message : String(error));
@@ -738,6 +774,7 @@ function bind() {
   els.refresh.addEventListener("click", refreshCatalog);
   els.overviewBtn.addEventListener("click", showOverview);
   els.emptyOverview.addEventListener("click", showOverview);
+  els.environmentRetry.addEventListener("click", checkEnvironment);
   els.openFolder.addEventListener("click", openLocalFolder);
   els.emptyOpenFolder.addEventListener("click", openLocalFolder);
   els.help.addEventListener("click", openHelp);

@@ -14,6 +14,8 @@ import time
 import uuid
 
 MAX_OUTPUT = 1024 * 1024
+WINDOWS_PROBE_TIMEOUT_S = 30
+LINUX_PROBE_TIMEOUT_S = 8
 
 
 def linux_path(path: Path) -> str:
@@ -43,9 +45,11 @@ def environment(root: Path) -> dict:
         prefix = [sys.executable]
     else:
         return dict(result, message='真实执行仅支持Linux/WSL2；当前为浏览模式')
+    timeout = WINDOWS_PROBE_TIMEOUT_S if sys.platform == 'win32' else LINUX_PROBE_TIMEOUT_S
+    result['probe_timeout_s'] = timeout
     try:
         process = subprocess.run([*prefix, '-B', '-m', 'desktop.worker', '--probe'],
-            cwd=root, stdin=subprocess.DEVNULL, capture_output=True, timeout=8,
+            cwd=root, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout,
             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), check=False)
         text = process.stdout.decode('utf-8', errors='replace')
         checked = json.loads(text)
@@ -57,7 +61,7 @@ def environment(root: Path) -> dict:
                 and isinstance(suggested, str) and suggested.startswith('/') and '\x00' not in suggested):
             alt_prefix = [wsl, '-d', distro, '--cd', linux_path(root), '--exec', suggested]
             alt_proc = subprocess.run([*alt_prefix, '-B', '-m', 'desktop.worker', '--probe'],
-                cwd=root, stdin=subprocess.DEVNULL, capture_output=True, timeout=8,
+                cwd=root, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout,
                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), check=False)
             alt_checked = json.loads(alt_proc.stdout.decode('utf-8', errors='replace'))
             if isinstance(alt_checked, dict) and alt_proc.returncode == 0 and alt_checked.get('run_ready') is True:
@@ -65,7 +69,10 @@ def environment(root: Path) -> dict:
         result.update(run_ready=process.returncode == 0 and checked.get('run_ready') is True,
                       message=str(checked.get('message', '环境检查失败'))[:2000],
                       missing=checked.get('missing', []))
-    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+    except subprocess.TimeoutExpired:
+        result.update(error_code='ENVIRONMENT_TIMEOUT',
+            message=f'环境检查超时（{timeout}秒）；首次启动可能较慢，请点击“重试环境”。已保存的报告仍可查看。')
+    except (OSError, ValueError) as error:
         result['message'] = f'执行环境不可用（{backend}/{distro}）：{type(error).__name__}；请检查发行版、Python依赖和工具链'
     if result['run_ready']:
         result['_prefix'] = prefix

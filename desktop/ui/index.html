@@ -48,11 +48,12 @@
     <div id="groups" class="groups" aria-live="polite"></div>
 
     <div class="sidebar-footer">
-      <div id="env-dot" class="local-dot"></div>
-      <div>
+      <div class="env-head">
+        <div id="env-dot" class="local-dot offline"></div>
         <strong id="env-label">本地工作台</strong>
-        <span id="env-sub">正在检查执行环境…</span>
+        <button id="environment-retry" class="env-retry" type="button" disabled title="重新检查运行环境">重试环境</button>
       </div>
+      <div id="environment-status" class="env-status" role="status" aria-live="polite">运行环境尚未检查</div>
     </div>
   </aside>
 
@@ -78,7 +79,7 @@
           重生成
         </button>
         <span class="action-sep" aria-hidden="true"></span>
-        <button id="run-open" class="button primary" type="button" title="调用真实 RISC-V GCC + QEMU 运行实验">
+        <button id="run-open" class="button primary" type="button" disabled title="先检查真实执行环境">
           <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           运行实验
         </button>

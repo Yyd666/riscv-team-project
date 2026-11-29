@@ -13,7 +13,7 @@ import tempfile
 import time
 import unittest
 from contextlib import redirect_stdout
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from desktop import app, bootstrap, runtime
 from backend.app.reporting.viewer import build_view_data, render_view, write_view
@@ -202,6 +202,36 @@ class DesktopTests(unittest.TestCase):
                 patch.object(runtime, 'linux_path', return_value='/mnt/c/repository'), \
                 patch.object(runtime.subprocess, 'run', side_effect=subprocess.TimeoutExpired('probe', 8)):
             self.assertFalse(runtime.environment(ROOT)['run_ready'])
+
+    def test_windows_probe_has_cold_start_budget_and_timeout_can_be_retried(self):
+        success = subprocess.CompletedProcess([], 0, b'{"run_ready":true,"message":"ready"}', b'')
+        with patch.object(runtime.sys, 'platform', 'win32'), \
+                patch.object(runtime.shutil, 'which', return_value='wsl.exe'), \
+                patch.object(runtime, 'linux_path', return_value='/mnt/c/repository'), \
+                patch.object(runtime.subprocess, 'run', side_effect=[
+                    subprocess.TimeoutExpired('probe', 30), success]) as run:
+            first = runtime.environment(ROOT)
+            self.assertFalse(first['run_ready'])
+            self.assertEqual(first['error_code'], 'ENVIRONMENT_TIMEOUT')
+            self.assertIn('重试环境', first['message'])
+            self.assertNotIn('_prefix', first)
+            recovered = runtime.environment(ROOT)
+            self.assertTrue(recovered['run_ready'])
+            self.assertIn('_prefix', recovered)
+            self.assertEqual([call.kwargs['timeout'] for call in run.call_args_list], [30, 30])
+
+    def test_window_backend_handles_positioning_and_windows_starts_maximized(self):
+        native = MagicMock()
+        with patch.dict(sys.modules, {'webview': native}), \
+                patch.object(app.sys, 'platform', 'win32'), \
+                patch.object(app.sys, 'argv', ['desktop.app']), \
+                patch.object(app, 'Api', return_value=self.api):
+            self.assertEqual(app.main(), 0)
+        options = native.create_window.call_args.kwargs
+        self.assertTrue(options['maximized'])
+        self.assertNotIn('x', options)
+        self.assertNotIn('y', options)
+        native.start.assert_called_once()
 
     def test_cancel_waits_for_worker_and_preserves_cancelled_terminal_state(self):
         folder = self.root / 'cancel'

@@ -21,7 +21,11 @@ function setup(status) {
       getElementById(id) { if (!nodes.has(id)) nodes.set(id, makeNode()); return nodes.get(id); },
       createElement: makeNode, addEventListener() {},
     },
-    window: { addEventListener() {}, pywebview: { api: { run_status: async () => status } } },
+    window: { addEventListener() {}, pywebview: { api: {
+      run_status: async () => status,
+      environment: async () => ({run_ready:true, backend:'wsl', distro:'test'}),
+      refresh: async () => { calls.refresh++; return {experiments:[], count:0}; },
+    } } },
     setTimeout() { throw Error('A terminal job must not keep polling'); },
     clearTimeout() {}, URLSearchParams, console,
     reviewCalls: calls,
@@ -29,6 +33,7 @@ function setup(status) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../ui/app.js'), 'utf8'), context);
   vm.runInContext(`
     state.runJob = 'controlled-job';
+    reviewRefreshCatalog = refreshCatalog;
     state.catalog = { experiments: [{id:'failed-record', result_path:'/fixture/result.json'}] };
     refreshCatalog = async () => { reviewCalls.refresh++; };
     selectExperiment = async (id) => { reviewCalls.selected.push(id); };
@@ -36,6 +41,59 @@ function setup(status) {
   `, context);
   return { context, nodes, calls };
 }
+
+test('environment timeout keeps reports and retry recovers the Run button without restarting', async () => {
+  const { context, nodes } = setup({});
+  vm.runInContext(`
+    state.selected = 'existing-report';
+    window.pywebview.api.environment = async () => ({run_ready:false, message:'环境检查超时'});
+  `, context);
+  await vm.runInContext('checkEnvironment()', context);
+  assert.equal(nodes.get('run-open').disabled, true);
+  assert.equal(nodes.get('environment-retry').disabled, false);
+  assert.match(nodes.get('environment-status').textContent, /超时/);
+  assert.equal(vm.runInContext('state.selected', context), 'existing-report');
+  vm.runInContext(`window.pywebview.api.environment = async () => ({run_ready:true, backend:'wsl', distro:'Ubuntu-test'});`, context);
+  await vm.runInContext('checkEnvironment()', context);
+  assert.equal(nodes.get('run-open').disabled, false);
+  assert.match(nodes.get('environment-status').textContent, /就绪.*Ubuntu-test/);
+});
+
+test('pending environment check blocks duplicate probes and Run until the result is known', async () => {
+  const { context, nodes } = setup({});
+  vm.runInContext(`
+    environmentCalls = 0;
+    window.pywebview.api.environment = () => {environmentCalls++; return new Promise(resolve => {finishEnvironment = resolve;});};
+  `, context);
+  const pending = vm.runInContext('checkEnvironment()', context);
+  await vm.runInContext('checkEnvironment()', context);
+  assert.equal(vm.runInContext('environmentCalls', context), 1);
+  assert.equal(nodes.get('run-open').disabled, true);
+  assert.equal(nodes.get('environment-retry').disabled, true);
+  vm.runInContext(`finishEnvironment({run_ready:true, backend:'linux'});`, context);
+  await pending;
+  assert.equal(nodes.get('run-open').disabled, false);
+});
+
+test('catalog refresh retries environment and a later failure revokes previous readiness', async () => {
+  const { context, nodes, calls } = setup({});
+  vm.runInContext(`renderCatalog = () => {};`, context);
+  await vm.runInContext('reviewRefreshCatalog()', context);
+  assert.equal(calls.refresh, 1);
+  assert.equal(nodes.get('run-open').disabled, false);
+  vm.runInContext(`window.pywebview.api.environment = async () => {throw new Error('bridge unavailable');};`, context);
+  await vm.runInContext('checkEnvironment()', context);
+  assert.equal(nodes.get('run-open').disabled, true);
+  assert.equal(nodes.get('environment-retry').disabled, false);
+});
+
+test('environment retries cannot interfere with an active run', async () => {
+  const { context, nodes } = setup({});
+  vm.runInContext(`window.pywebview.api.environment = () => {throw new Error('must not probe during a run');}; setRunBusy(true);`, context);
+  await vm.runInContext('checkEnvironment()', context);
+  assert.equal(nodes.get('environment-retry').disabled, true);
+  assert.equal(nodes.get('run-open').disabled, true);
+});
 
 test('exit 3 opens the failure record while retaining failure status', async () => {
   const { context, nodes, calls } = setup({ok:true, status:'failed', exit_code:3, result_path:'/fixture/result.json'});
@@ -131,4 +189,17 @@ test('header status summary localizes profile states into Chinese', () => {
   assert.match(nodes.get('report-subtitle').textContent, /O0 通过 · O2 通过 · Os 编译失败/);
   const labels = nodes.get('report-chips').children.map(n => n.textContent);
   assert.ok(labels.includes('2 份归因解释'));
+});
+
+test('refreshCatalog updates catalog before slow environment probe finishes', async () => {
+  const { context, calls } = setup({});
+  vm.runInContext(`
+    renderCatalog = () => {};
+    window.pywebview.api.environment = () => new Promise(resolve => { finishEnv = resolve; });
+  `, context);
+  const pending = vm.runInContext('reviewRefreshCatalog()', context);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(calls.refresh, 1);
+  vm.runInContext(`finishEnv({run_ready:true, backend:'wsl', distro:'Ubuntu-Dev'});`, context);
+  await pending;
 });

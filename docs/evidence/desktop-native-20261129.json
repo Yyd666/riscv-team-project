@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-29",
+  "base_commit": "1589e98d610dfaa6b1c0dff1302d42c1db486423",
+  "branch": "codex/desktop-native-acceptance-fixes",
+  "scope": "Single-machine Windows native/WSL2 fix validation; not official acceptance",
+  "source_sha256": {
+    "desktop/app.py": "75a9d27702cb2eca2f88a72de70b44bcf29eb23eb5938a7be8e1ada4888e231c",
+    "desktop/runtime.py": "8812532cf2738f2ea5259a2f8bb080d4a74df5e5274125492ed11778e0a2f650",
+    "desktop/ui/app.js": "afe54270581dbc16fbc61af915b4456cc17720a868a3a12bec8b666b23a551fb",
+    "desktop/ui/index.html": "d4694b62362f9dd5bac175d332e7204f1b0135f9ae7cf9fcaa2496655b07791e",
+    "desktop/ui/style.css": "b23da5806456575be43f0f760bc856978f4db643fe9bfcb99297d9438186e149",
+    "backend/tests/test_desktop.py": "88749f3829a8f9a6314eb9c990abb19a589661c8dbac0fa8a806b0ca3d0780c0",
+    "desktop/tests/ui.test.cjs": "3ac8c1fcf432928c34b1f63642104e80260691c488c9888faca0e105fcae3acb"
+  },
+  "experiment": {
+    "id": "exec-8675e2f438b14fc5a8ccaa9d967944a3",
+    "benchmark_id": "sum_u32",
+    "result_sha256": "966edd5fde1264ab97e7d586ed3b672d7bda8dcee5860d05491c68c7050f999f",
+    "execution_sha256": "33f2d46c3da7b4eecd230426126f812cf9d5b3a1b2776f77358699042a49053d",
+    "is_mock": false,
+    "configurations": 3,
+    "case_executions": 9,
+    "selection": {
+      "objective": "min_text_section_bytes",
+      "optimization": "Os",
+      "evidence": "static_size_only"
+    },
+    "environment": {
+      "os": "Ubuntu 24.04.5 LTS",
+      "kernel": "6.18.58.1-microsoft-standard-WSL2",
+      "python_version": "3.12.3",
+      "compiler_version": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binutils_version": "GNU objdump (GNU Binutils for Ubuntu) 2.42\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty.",
+      "qemu_version": "qemu-riscv64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)\nCopyright (c) 2003-2023 Fabrice Bellard and the QEMU Project developers",
+      "qemu_cpu": "rv64",
+      "libc_version": "riscv64-cross 2.39-0ubuntu8cross1",
+      "locale": "C"
+    },
+    "variants": [
+      {
+        "optimization": "O0",
+        "status": "passed",
+        "metrics": {
+          "elf_file_bytes": 621288,
+          "text_section_bytes": 329700,
+          "kernel_code_bytes": 90,
+          "kernel_static_instruction_count": 31,
+          "kernel_compressed_instruction_count": 17,
+          "dynamic_instruction_count": null,
+          "target_cycles": null
+        }
+      },
+      {
+        "optimization": "O2",
+        "status": "passed",
+        "metrics": {
+          "elf_file_bytes": 621280,
+          "text_section_bytes": 329590,
+          "kernel_code_bytes": 34,
+          "kernel_static_instruction_count": 13,
+          "kernel_compressed_instruction_count": 9,
+          "dynamic_instruction_count": null,
+          "target_cycles": null
+        }
+      },
+      {
+        "optimization": "Os",
+        "status": "passed",
+        "metrics": {
+          "elf_file_bytes": 621280,
+          "text_section_bytes": 329574,
+          "kernel_code_bytes": 30,
+          "kernel_static_instruction_count": 12,
+          "kernel_compressed_instruction_count": 9,
+          "dynamic_instruction_count": null,
+          "target_cycles": null
+        }
+      }
+    ]
+  },
+  "native_cold_start_ready": true,
+  "native_default_maximized": true,
+  "native_restored_window_complete": true,
+  "controlled_probe_recovered_same_window": true,
+  "controlled_probe_scope": "Temporary separate interpreter wrapper returns unavailable while a flag exists, otherwise execv to real Linux Python; not an experiment or a change to actual toolchain.",
+  "windows_tests": {
+    "total": 35,
+    "passed": 34,
+    "skipped": 1
+  },
+  "wsl_tests": {
+    "total": 35,
+    "passed": 35,
+    "skipped": 0
+  },
+  "javascript_tests": {
+    "total": 8,
+    "passed": 8
+  },
+  "independent_raw_and_gnu_check": "PASS: execution raw evidence and result projection\nScope: ELF metrics checked only for passed results on Linux; attribution/Markdown/M0/M1/M2 acceptance remain separate.\n",
+  "screenshots_sha256": {
+    "cold-maximized.jpg": "5574b636f0f80620eb48d4a42f0202a7f818906e30e9b6709ed966ad6918ac0c",
+    "restored-window.jpg": "4c9fb3852899998e2f649c54e43be9b119bc02defb76a96df92450b88274cede",
+    "retry-recovered.jpg": "d88589c830b80c959f21531182bb06c5560a39a847cf0a86c75fd84246a3c49e",
+    "retry-unavailable.jpg": "9a911e09963d2220b6053240cee7f7e215b332fe5af6de8555172d6a464be3e2"
+  },
+  "new_formal_evaluation_samples": 0,
+  "exe_packaging_verified": false,
+  "human_identity_verified": false,
+  "official_upload_verified": false,
+  "acceptance_ready": false
+}
