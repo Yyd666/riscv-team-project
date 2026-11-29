@@ -28,6 +28,9 @@ body { overflow: hidden; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
+.environment-panel { padding: 12px 20px; border-top: 1px solid var(--sidebar-line); }
+#environment-status { color: #cbd5e1; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+#environment-retry { margin-top: 8px; color: #cbd5e1; border-color: var(--sidebar-line); }
 
 .app {
   display: grid;

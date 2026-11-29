@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import ctypes
 import hashlib
 import json
 import re
@@ -421,25 +420,9 @@ def main() -> int:
         print(f"pywebview is required: {error}", file=sys.stderr)
         print("Run Start-Desktop.cmd to install or repair desktop dependencies.", file=sys.stderr)
         return 2
-    if sys.platform == "win32":
-        try:
-            ctypes.windll.shcore.SetProcessDpiAwareness(1)
-        except Exception:
-            pass
     if not UI.is_file():
         print(f"desktop UI file is missing: {UI}", file=sys.stderr)
         return 2
-    screen_w, screen_h = 1440, 900
-    if sys.platform == "win32":
-        try:
-            screen_w = ctypes.windll.user32.GetSystemMetrics(0)
-            screen_h = ctypes.windll.user32.GetSystemMetrics(1)
-        except Exception:
-            pass
-    width = min(1280, max(1000, screen_w - 200))
-    height = min(840, max(700, screen_h - 160))
-    x = max(20, (screen_w - width) // 2)
-    y = max(20, (screen_h - height) // 2)
     api = Api()
     if args.experiment is not None:
         added = api._add_experiment(args.experiment)
@@ -451,11 +434,12 @@ def main() -> int:
         "RISC-V OptiPilot",
         str(UI),
         js_api=api,
-        width=width,
-        height=height,
-        x=x,
-        y=y,
-        min_size=(1080, 700),
+        # Let the native backend center and scale the restored window. Passing
+        # GetSystemMetrics coordinates here scales physical pixels a second time.
+        width=1100,
+        height=700,
+        min_size=(900, 600),
+        maximized=sys.platform == "win32",
         background_color="#0f172a",
     )
     window.events.closing += api.shutdown
